@@ -105,6 +105,8 @@ export const MapComponent: FC = () => {
                         coordinate={{ latitude: m.location.lat, longitude: m.location.lng }}
                         title={m.description}
                         description={"Vazut la: " + dayjs(m.spottedAt).utc(true).local().format("DD/MM/YYYY HH:mm")}
+                        image={{ uri: 'bear-pin' }}
+                        centerOffset={{ x: 0.0, y: -21.5 }}
                     />)}
                 </MapView>
                 {/* <View style={{ flexDirection: "row", margin: 10 }}>

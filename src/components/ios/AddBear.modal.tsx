@@ -99,6 +99,8 @@ export const AddBearModal: FC<ModalProps> = (props) => {
                                 coordinate={markerCoordinate}
                                 onDragEnd={(e) => { setMarkerCoordinate(e.nativeEvent.coordinate) }}
                                 draggable={true}
+                                image={{ uri: 'bear-pin' }}
+                                centerOffset={{ x: 0.0, y: -21.5 }}
                             />
                         </MapView>
                     </View>
