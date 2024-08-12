@@ -9,7 +9,7 @@ export type BearDto = {
         lat: number;
         lng: number;
     },
-    addedAt: string; // JSON date
+    spottedAt: string; // JSON date
 };
 
 export type CreateBearDto = {
@@ -17,5 +17,6 @@ export type CreateBearDto = {
     location: {
         lat: number;
         lng: number;
-    }
+    },
+    dateTime: number;
 };

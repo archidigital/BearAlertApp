@@ -6,6 +6,10 @@ import MapView, { Marker, Region } from "react-native-maps";
 import { BearService } from "../../services/Bear.service";
 import { AddBearModal } from "./AddBear.modal";
 import { BearDto, CreateBearDto } from "../../business/DTO/bear/bear.dto";
+import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc";
+
+dayjs.extend(utc)
 
 
 export const MapComponent: FC = () => {
@@ -100,7 +104,7 @@ export const MapComponent: FC = () => {
                         key={m.uid}
                         coordinate={{ latitude: m.location.lat, longitude: m.location.lng }}
                         title={m.description}
-                        description={m.description}
+                        description={"Vazut la: " + dayjs(m.spottedAt).utc(true).local().format("DD/MM/YYYY HH:mm")}
                     />)}
                 </MapView>
                 <View style={{ flexDirection: "row", margin: 10 }}>
