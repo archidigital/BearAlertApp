@@ -1,5 +1,5 @@
 import { FC, useRef, useState } from "react";
-import { Modal, Pressable, SafeAreaView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Dimensions, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { CreateBearDto } from "../../business/DTO/bear/bear.dto";
 import MapView, { LatLng, Marker, Region } from "react-native-maps";
 import RNDateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
@@ -48,31 +48,44 @@ export const AddBearModal: FC<ModalProps> = (props) => {
         props.onClose();
     };
 
+    const isSaveDisabled = (): boolean => {
+        if (!description.length) return true;
+        return false;
+    };
+
     return (
         <Modal
             animationType="slide"
-            transparent={true}
+            presentationStyle="formSheet"
             visible={props.visible}
             collapsable
             onRequestClose={() => {
                 props.onClose();
             }}>
-            <SafeAreaView style={styles.centeredView}>
+            <View style={styles.centeredView}>
                 <View style={[styles.modalView]}>
-                    <Pressable
-                        style={{ position: "absolute", right: 0, padding: 10 }}
-                        onPress={() => props.onClose()}>
-                        <Text style={styles.textStyle}>X</Text>
-                    </Pressable>
-
-                    <Text style={styles.modalText}>Raporteaza o noua intalnire cu un urs</Text>
-                    <View>
-                        <TextInput onChangeText={(text) => setDescription(text)} style={{ padding: 20, borderWidth: 1, borderColor: "#f9f6f3" }} placeholder="Urs vazut pe Jepii mici" />
-                        <RNDateTimePicker style={{ marginTop: 10, marginLeft: -10, alignSelf: "flex-start" }} mode={"datetime"} value={date} onChange={(event, date) => onChangeDate(event, date)} minimumDate={dayjs().subtract(1, "day").toDate()} maximumDate={new Date()} />
+                    <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
+                        <TouchableOpacity onPress={() => props.onClose()}><Text style={{
+                            color: "#007AFF",
+                            textAlign: 'center',
+                            fontSize: 17,
+                            fontWeight: "medium"
+                        }}>Inchide</Text></TouchableOpacity>
                     </View>
-                    <TouchableOpacity onPress={() => onSave()} style={{ marginVertical: 10, backgroundColor: "#f3f3f3", paddingVertical: 10 }}><Text style={{ textAlign: "center", color: "#000" }}>Adauga</Text></TouchableOpacity>
+                    <Text style={[{ fontSize: 34, fontWeight: "bold" }]}>Eveniment nou</Text>
 
-                    <View style={[styles.mapContainer, { width: "100%" }]}>
+                    <View style={{ marginTop: 20 }}>
+                        <TextInput
+                            onChangeText={(text) => setDescription(text)}
+                            style={{ padding: 20, backgroundColor: "#FFF", borderRadius: 10 }}
+                            placeholder="Urs vazut pe Jepii mici" />
+                    </View>
+                    <View style={{ backgroundColor: "#FFF", marginTop: 10, paddingVertical: 10, paddingHorizontal: 20, flexDirection: "row", justifyContent: "space-between", alignItems: 'center', borderRadius: 10 }}>
+                        <Text style={{ fontSize: 18 }}>Vazut la</Text>
+                        <RNDateTimePicker style={{ marginLeft: -10, alignSelf: "flex-start" }} mode={"datetime"} value={date} onChange={(event, date) => onChangeDate(event, date)} minimumDate={dayjs().subtract(1, "day").toDate()} maximumDate={new Date()} />
+                    </View>
+
+                    <View style={[styles.mapContainer, { width: "100%", marginTop: 10 }]}>
                         <MapView
                             ref={mapRef}
                             initialRegion={props.selectedRegion}
@@ -90,7 +103,13 @@ export const AddBearModal: FC<ModalProps> = (props) => {
                         </MapView>
                     </View>
                 </View>
-            </SafeAreaView>
+            </View>
+            <View style={{ position: "absolute", bottom: 50, width: "100%", alignItems: "center" }}>
+                <TouchableOpacity disabled={isSaveDisabled()} onPress={() => onSave()} style={{ width: Dimensions.get('window').width - 40, borderRadius: 7, backgroundColor: "#007AFF", paddingVertical: 10 }}>
+                    <Text style={{ textAlign: "center", color: isSaveDisabled() ? "#cacaca" : "#ffffff", fontSize: 17, fontWeight: "normal" }}>Salveaza</Text>
+                </TouchableOpacity>
+
+            </View>
         </Modal>
     );
 };
@@ -101,20 +120,10 @@ const styles = StyleSheet.create({
         flex: 1,
         justifyContent: 'flex-end',
         alignItems: 'center',
+        backgroundColor: "#F2F2F2",
     },
     modalView: {
-        backgroundColor: 'white',
-        borderRadius: 20,
-        padding: 35,
-        // alignItems: 'center',
-        shadowColor: '#000',
-        shadowOffset: {
-            width: 0,
-            height: 2,
-        },
-        shadowOpacity: 0.25,
-        shadowRadius: 4,
-        elevation: 5,
+        padding: 20,
         width: "100%",
         height: "100%"
     },
@@ -126,10 +135,7 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
         textAlign: 'center',
     },
-    modalText: {
-        marginBottom: 15,
-        textAlign: 'center',
-    },
+
     mapContainer: {
         height: 400,
         width: 400,

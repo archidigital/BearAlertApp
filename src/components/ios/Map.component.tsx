@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FC, Fragment, useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View, Alert, Modal, Pressable, SafeAreaView } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View, Alert, Modal, Pressable, SafeAreaView, Dimensions } from "react-native";
 
 import MapView, { Marker, Region } from "react-native-maps";
 import { BearService } from "../../services/Bear.service";
@@ -107,10 +107,10 @@ export const MapComponent: FC = () => {
                         description={"Vazut la: " + dayjs(m.spottedAt).utc(true).local().format("DD/MM/YYYY HH:mm")}
                     />)}
                 </MapView>
-                <View style={{ flexDirection: "row", margin: 10 }}>
+                {/* <View style={{ flexDirection: "row", margin: 10 }}>
                     <TouchableOpacity onPress={() => handleZoom(true)} style={{ backgroundColor: "#f3f6f9", width: 30, height: 30, justifyContent: "center", alignItems: "center", marginRight: 10 }}><Text style={{ color: "gray", fontSize: 20 }}>+</Text></TouchableOpacity>
                     <TouchableOpacity onPress={() => handleZoom()} style={{ backgroundColor: "#f3f6f9", width: 30, height: 30, justifyContent: "center", alignItems: "center" }}><Text style={{ color: "gray", fontSize: 20 }}>-</Text></TouchableOpacity>
-                </View>
+                </View> */}
             </View>
 
             <AddBearModal visible={modalVisible} onSave={async (newBear) => {
@@ -123,7 +123,9 @@ export const MapComponent: FC = () => {
 
             }} onClose={() => setModalVisible(false)} selectedRegion={selectedRegion} />
             <View style={{ width: "100%", alignItems: "center" }}>
-                <TouchableOpacity onPress={() => setModalVisible(true)} style={{ marginBottom: 50, width: 100, backgroundColor: "#ff3333", paddingVertical: 10, position: "absolute", bottom: 0 }}><Text style={{ textAlign: "center", color: "#ffffff" }}>Adauga</Text></TouchableOpacity>
+                <TouchableOpacity onPress={() => setModalVisible(true)} style={{ marginBottom: 50, width: Dimensions.get('window').width - 40, borderRadius: 7, backgroundColor: "#ff3333", paddingVertical: 10, position: "absolute", bottom: 0 }}>
+                    <Text style={{ textAlign: "center", color: "#ffffff", fontSize: 17, fontWeight: "normal" }}>+ Adauga</Text>
+                </TouchableOpacity>
             </View>
         </View>
     )
