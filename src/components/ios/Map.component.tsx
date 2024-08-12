@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FC, Fragment, useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View, Alert, Modal, Pressable } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View, Alert, Modal, Pressable, SafeAreaView } from "react-native";
 
 import MapView, { Marker, Region } from "react-native-maps";
 import { BearService } from "../../services/Bear.service";
@@ -86,7 +86,7 @@ export const MapComponent: FC = () => {
 
     return (
         <View style={{ flexDirection: "column" }}>
-            <View style={styles.mapContainer}>
+            <View style={[styles.mapContainer, { height: '100%' }]}>
                 <MapView
                     ref={mapRef}
                     initialRegion={selectedRegion}
@@ -94,6 +94,7 @@ export const MapComponent: FC = () => {
                     mapType="terrain"
                     showsPointsOfInterest={true}
                     showsBuildings={false}
+                    onRegionChange={(region) => setSelectedRegion(region)}
                 >
                     {allBears.map(m => <Marker
                         key={m.uid}
@@ -116,15 +117,16 @@ export const MapComponent: FC = () => {
                     Alert.alert("An error occured", (e as Error).message);
                 }
 
-            }} onClose={() => setModalVisible(false)} />
-            <TouchableOpacity onPress={() => setModalVisible(true)} style={{ backgroundColor: "#ff3333", paddingVertical: 10 }}><Text style={{ textAlign: "center", color: "#ffffff" }}>Adauga</Text></TouchableOpacity>
+            }} onClose={() => setModalVisible(false)} selectedRegion={selectedRegion} />
+            <View style={{ width: "100%", alignItems: "center" }}>
+                <TouchableOpacity onPress={() => setModalVisible(true)} style={{ marginBottom: 50, width: 100, backgroundColor: "#ff3333", paddingVertical: 10, position: "absolute", bottom: 0 }}><Text style={{ textAlign: "center", color: "#ffffff" }}>Adauga</Text></TouchableOpacity>
+            </View>
         </View>
     )
 };
 
 const styles = StyleSheet.create({
     mapContainer: {
-        height: 400,
         width: 400,
         justifyContent: 'flex-end',
         alignItems: 'flex-end',

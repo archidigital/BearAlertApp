@@ -1,22 +1,30 @@
-import { FC, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { FC, useRef, useState } from "react";
+import { Dimensions, Modal, Pressable, SafeAreaView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { CreateBearDto } from "../../business/DTO/bear/bear.dto";
+import MapView, { LatLng, Marker, Region } from "react-native-maps";
 
 export type ModalProps = {
     visible: boolean;
     onClose(): void;
     onSave(newBear: CreateBearDto): Promise<void>;
+    selectedRegion: Region;
 };
 
 export const AddBearModal: FC<ModalProps> = (props) => {
+    const mapRef = useRef<MapView>(null);
     const [description, setDescription] = useState<string>("");
+
+    const [markerCoordinate, setMarkerCoordinate] = useState<LatLng>({
+        latitude: props.selectedRegion.latitude,
+        longitude: props.selectedRegion.longitude
+    });
 
     const onSave = async () => {
         const newBear: CreateBearDto = {
             description: description,
             location: {
-                lat: 45.9432,
-                lng: 24.9668
+                lat: markerCoordinate.latitude,
+                lng: markerCoordinate.longitude
             }
         };
 
@@ -33,8 +41,8 @@ export const AddBearModal: FC<ModalProps> = (props) => {
             onRequestClose={() => {
                 props.onClose();
             }}>
-            <View style={styles.centeredView}>
-                <View style={styles.modalView}>
+            <SafeAreaView style={styles.centeredView}>
+                <View style={[styles.modalView]}>
                     <Pressable
                         style={{ position: "absolute", right: 0, padding: 10 }}
                         onPress={() => props.onClose()}>
@@ -45,10 +53,26 @@ export const AddBearModal: FC<ModalProps> = (props) => {
                     <View>
                         <TextInput onChangeText={(text) => setDescription(text)} style={{ padding: 20, borderWidth: 1, borderColor: "#f9f6f3" }} placeholder="Urs vazut pe Jepii mici" />
                     </View>
-                    <TouchableOpacity onPress={() => onSave()} style={{ marginTop: 10, backgroundColor: "#f3f3f3", paddingVertical: 10 }}><Text style={{ textAlign: "center", color: "#000" }}>Adauga</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={() => onSave()} style={{ marginVertical: 10, backgroundColor: "#f3f3f3", paddingVertical: 10 }}><Text style={{ textAlign: "center", color: "#000" }}>Adauga</Text></TouchableOpacity>
 
+                    <View style={[styles.mapContainer, { width: "100%" }]}>
+                        <MapView
+                            ref={mapRef}
+                            initialRegion={props.selectedRegion}
+                            style={styles.map}
+                            mapType="terrain"
+                            showsPointsOfInterest={true}
+                            showsBuildings={false}
+                        >
+                            <Marker
+                                coordinate={markerCoordinate}
+                                onDragEnd={(e) => { setMarkerCoordinate(e.nativeEvent.coordinate) }}
+                                draggable={true}
+                            />
+                        </MapView>
+                    </View>
                 </View>
-            </View>
+            </SafeAreaView>
         </Modal>
     );
 };
@@ -74,7 +98,7 @@ const styles = StyleSheet.create({
         shadowRadius: 4,
         elevation: 5,
         width: "100%",
-        minHeight: 500
+        height: "100%"
     },
     buttonOpen: {
         backgroundColor: '#ff3333',
@@ -87,5 +111,14 @@ const styles = StyleSheet.create({
     modalText: {
         marginBottom: 15,
         textAlign: 'center',
+    },
+    mapContainer: {
+        height: 400,
+        width: 400,
+        justifyContent: 'flex-end',
+        alignItems: 'flex-end',
+    },
+    map: {
+        ...StyleSheet.absoluteFillObject,
     }
 });
