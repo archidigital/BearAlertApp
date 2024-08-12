@@ -1,0 +1,5 @@
+
+export class EnvVariables {
+    public static _API_URL = "http://localhost:8001/api/v1";
+    
+}
