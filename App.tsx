@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, useColorScheme } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { HomeScreen } from './src/screens/Home.screen';
 import { SettingsScreen } from './src/screens/Settings.screen';
+import SplashScreen from 'react-native-splash-screen';
 const queryClient = new QueryClient()
 
 const Tab = createBottomTabNavigator();
@@ -13,6 +14,11 @@ function App(): React.JSX.Element {
   const isDarkMode = useColorScheme() === 'dark'; // TODO:
 
   const [userUid, setUserUid] = useState<string | undefined>(undefined);
+
+
+  useEffect(() => {
+    SplashScreen.hide();
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

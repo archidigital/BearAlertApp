@@ -1,8 +1,10 @@
 #import "AppDelegate.h"
 #import <UserNotifications/UserNotifications.h>
 #import <RNCPushNotificationIOS.h>
+#import "RNSplashScreen.h"
 
 #import <React/RCTBundleURLProvider.h>
+
 
 @implementation AppDelegate
 
@@ -39,8 +41,14 @@ didReceiveNotificationResponse:(UNNotificationResponse *)response
   
   UNUserNotificationCenter *center = [UNUserNotificationCenter currentNotificationCenter];
     center.delegate = self;
+  
+  BOOL ret = [super application:application didFinishLaunchingWithOptions:launchOptions];
+    if (ret == YES)
+    {
+      [RNSplashScreen show];
+    }
 
-  return [super application:application didFinishLaunchingWithOptions:launchOptions];
+  return ret;
 }
 
 - (NSURL *)sourceURLForBridge:(RCTBridge *)bridge
