@@ -19,6 +19,9 @@ export class FetchHelper {
                 case 200: {
                     return await res.json();
                 }
+                case 400: {
+                    return await res.json();
+                }
                 default: throw new Error("Unknown error - status:" + res.status)
             }
         } catch (e) {

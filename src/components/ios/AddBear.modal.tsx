@@ -1,5 +1,5 @@
 import { FC, useRef, useState } from "react";
-import { Dimensions, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Dimensions, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { CreateBearDto } from "../../business/DTO/bear/bear.dto";
 import MapView, { LatLng, Marker, Region } from "react-native-maps";
 import RNDateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
@@ -37,7 +37,7 @@ export const AddBearModal: FC<ModalProps> = (props) => {
 
     const onSave = async () => {
         if (!props.userUid) return;
-        
+
         const newBear: CreateBearDto = {
             description: description,
             location: {
@@ -66,7 +66,7 @@ export const AddBearModal: FC<ModalProps> = (props) => {
             onRequestClose={() => {
                 props.onClose();
             }}>
-            <View style={styles.centeredView}>
+            <ScrollView contentContainerStyle={styles.centeredView}>
                 <View style={[styles.modalView]}>
                     <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
                         <TouchableOpacity onPress={() => props.onClose()}><Text style={{
@@ -82,7 +82,9 @@ export const AddBearModal: FC<ModalProps> = (props) => {
                         <TextInput
                             onChangeText={(text) => setDescription(text)}
                             style={{ padding: 20, backgroundColor: "#FFF", borderRadius: 10 }}
-                            placeholder="Urs vazut pe Jepii mici" />
+                            placeholder="Urs vazut pe Jepii mici"
+                            maxLength={5000}
+                        />
                     </View>
                     <View style={{ backgroundColor: "#FFF", marginTop: 10, paddingVertical: 10, paddingHorizontal: 20, flexDirection: "row", justifyContent: "space-between", alignItems: 'center', borderRadius: 10 }}>
                         <Text style={{ fontSize: 18 }}>Vazut la</Text>
@@ -109,9 +111,9 @@ export const AddBearModal: FC<ModalProps> = (props) => {
                         </MapView>
                     </View>
                 </View>
-            </View>
+            </ScrollView>
             <View style={{ position: "absolute", bottom: 50, width: "100%", alignItems: "center" }}>
-                <TouchableOpacity disabled={isSaveDisabled()} onPress={() => onSave()} style={{ width: Dimensions.get('window').width - 40, borderRadius: 7, backgroundColor: "#007AFF", paddingVertical: 10 }}>
+                <TouchableOpacity disabled={isSaveDisabled()} onPress={() => onSave()} style={{ width: Dimensions.get('window').width - 40, borderRadius: 7, backgroundColor: "#FF3333", paddingVertical: 10 }}>
                     <Text style={{ textAlign: "center", color: isSaveDisabled() ? "#cacaca" : "#ffffff", fontSize: 17, fontWeight: "normal" }}>Salveaza</Text>
                 </TouchableOpacity>
 

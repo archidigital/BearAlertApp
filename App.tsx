@@ -1,12 +1,5 @@
-import React from 'react';
-import {
-  Image,
-  useColorScheme,
-  View,
-} from 'react-native';
-
-
-import { MapComponent } from './src/components/ios/Map.component';
+import React, { useState } from 'react';
+import { Image, useColorScheme } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -17,7 +10,9 @@ const queryClient = new QueryClient()
 const Tab = createBottomTabNavigator();
 
 function App(): React.JSX.Element {
-  const isDarkMode = useColorScheme() === 'dark';
+  const isDarkMode = useColorScheme() === 'dark'; // TODO:
+
+  const [userUid, setUserUid] = useState<string | undefined>(undefined);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -34,8 +29,8 @@ function App(): React.JSX.Element {
           tabBarInactiveTintColor: 'gray',
           headerShown: false
         })}>
-          <Tab.Screen name="Harta" component={HomeScreen} />
-          <Tab.Screen name="Setari" component={SettingsScreen} />
+          <Tab.Screen name="Harta" children={() => <HomeScreen userUid={userUid} setUserUid={(userUid) => setUserUid(userUid)} />} />
+          <Tab.Screen name="Setari" children={() => <SettingsScreen userUid={userUid} />} />
         </Tab.Navigator>
 
       </NavigationContainer>

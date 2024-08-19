@@ -1,26 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FC, Fragment, useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View, Alert, Modal, Pressable, SafeAreaView, Dimensions, Image } from "react-native";
-
+import { FC, useEffect, useRef, useState } from "react";
+import { StyleSheet, Text, TouchableOpacity, View, Alert, Dimensions, Image } from "react-native";
 import MapView, { Callout, MapCallout, MapMarker, Marker, Region } from "react-native-maps";
 import { BearService } from "../../services/Bear.service";
 import { AddBearModal } from "./AddBear.modal";
 import { BearDto, CreateBearDto } from "../../business/DTO/bear/bear.dto";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
-import { UserInfo } from "../../business/DTO/user/user.dto";
-import { UserService } from "../../services/User.service";
-import DeviceInfo from "react-native-device-info";
-import PushNotificationIOS from "@react-native-community/push-notification-ios";
 
 dayjs.extend(utc)
 
 
-export const MapComponent: FC = () => {
+export const MapComponent: FC<{ userUid?: string }> = (props) => {
     const queryClient = useQueryClient();
-
-    const userCreate = useMutation({ mutationFn: (newUser: UserInfo) => UserService.upsertUserInfo(newUser) });
-    const userEnableNotifications = useMutation({ mutationFn: (body: { userUid: string, token: string }) => UserService.userEnableNotifications(body.userUid, body.token) });
 
     const userThumbs = useMutation({ mutationFn: (body: { userUid: string, bearUid: string, dir: "up" | "down" }) => BearService.thumbs(body.userUid, body.bearUid, body.dir) });
     const { data: bears } = useQuery({ queryKey: ["bears-list"], queryFn: () => BearService.list() })
@@ -28,8 +20,6 @@ export const MapComponent: FC = () => {
     const mapRef = useRef<MapView>(null);
     const markerCallout = useRef<MapCallout>(null);
     const mapMaker = useRef<MapMarker>(null);
-
-    const [userUid, setUserUid] = useState<string | undefined>(undefined);
 
     const [zoom, setZoom] = useState<number>(8);
     const [modalVisible, setModalVisible] = useState(false);
@@ -45,48 +35,10 @@ export const MapComponent: FC = () => {
         longitudeDelta: 6,
     });
 
-    // store user info
-    useEffect(() => {
-        (async () => {
-            try {
-                let deviceId = await DeviceInfo.getDeviceToken();
-                const res = await userCreate.mutateAsync({ deviceId: deviceId });
-                setUserUid(res.response);
-            } catch (e) {
-                if ((e as Error).message === "Device check is only available for physical devices") {
-                    let deviceId = "DEVELOPMENT-DEVICE";
-                    const res = await userCreate.mutateAsync({ deviceId: deviceId });
-                    setUserUid(res.response);
-                }
-            }
-        })();
-    }, [])
-
     useEffect(() => {
         if (!bears) return;
         setAllBears(bears);
     }, [bears]);
-
-    useEffect(() => {
-        PushNotificationIOS.addEventListener("register", onRegisterForNotifications);
-        PushNotificationIOS.addEventListener("registrationError", onRegistrationError);
-        return () => {
-            PushNotificationIOS.removeEventListener("register");
-            PushNotificationIOS.removeEventListener("registrationError");
-        };
-    });
-
-    const onRegisterForNotifications = async (deviceToken: string) => {
-        if (!userUid) return;
-        await userEnableNotifications.mutateAsync({ token: deviceToken, userUid: userUid })
-    };
-    const onRegistrationError = (error: {
-        message: string;
-        code: number;
-        details: any;
-    }) => {
-        Alert.alert(error.code.toString(), `${error.message}. ${JSON.stringify(error.details)}`);
-    };
 
     const getLatLongDelta = (zoom: number, latitude: number): number[] => {
         const LONGITUDE_DELTA = Math.exp(Math.log(360) - zoom * Math.LN2);
@@ -104,8 +56,8 @@ export const MapComponent: FC = () => {
     );
 
     const onThumbs = async (bearUid: string, dir: "up" | "down") => {
-        if (!userUid) return;
-        const res = await userThumbs.mutateAsync({ userUid: userUid, bearUid: bearUid, dir: dir });
+        if (!props.userUid) return;
+        const res = await userThumbs.mutateAsync({ userUid: props.userUid, bearUid: bearUid, dir: dir });
         if (res.success) {
             queryClient.invalidateQueries({ queryKey: ["bears-list"] });
         } else {
@@ -200,23 +152,18 @@ export const MapComponent: FC = () => {
                 </View> */}
             </View>
 
-            <AddBearModal userUid={userUid} visible={modalVisible} onSave={async (newBear) => {
+            <AddBearModal userUid={props.userUid} visible={modalVisible} onSave={async (newBear) => {
                 try {
                     const res = await createBear.mutateAsync(newBear);
                     setAllBears(prev => [...prev, res]);
                 } catch (e) {
-                    Alert.alert("An error occured", (e as Error).message);
+                    Alert.alert("A aparut o problema", (e as Error).message);
                 }
 
             }} onClose={() => setModalVisible(false)} selectedRegion={selectedRegion} />
 
             <View style={{ width: "100%", alignItems: "center" }}>
-                <TouchableOpacity onPress={async () => {
-                    await PushNotificationIOS.requestPermissions();
-                }} style={{ marginBottom: 50, width: Dimensions.get('window').width - 40, borderRadius: 7, backgroundColor: "#ff3333", paddingVertical: 10, position: "absolute", bottom: 50 }}>
-                    <Text style={{ textAlign: "center", color: "#ffffff", fontSize: 17, fontWeight: "normal" }}>Notifica</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => setModalVisible(true)} style={{ marginBottom: 50, width: Dimensions.get('window').width - 40, borderRadius: 7, backgroundColor: "#ff3333", paddingVertical: 10, position: "absolute", bottom: 0 }}>
+                <TouchableOpacity onPress={() => setModalVisible(true)} style={{ marginBottom: 20, width: Dimensions.get('window').width - 40, borderRadius: 7, backgroundColor: "#ff3333", paddingVertical: 10, position: "absolute", bottom: 0 }}>
                     <Text style={{ textAlign: "center", color: "#ffffff", fontSize: 17, fontWeight: "normal" }}>+ Adauga</Text>
                 </TouchableOpacity>
             </View>
@@ -226,7 +173,6 @@ export const MapComponent: FC = () => {
 
 const styles = StyleSheet.create({
     mapContainer: {
-        width: 400,
         justifyContent: 'flex-end',
         alignItems: 'flex-end',
     },
