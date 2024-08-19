@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FC, useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View, Alert, Dimensions, Image } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View, Alert, Dimensions, Image, FlatList } from "react-native";
 import MapView, { Callout, MapCallout, MapMarker, Marker, Region } from "react-native-maps";
 import { BearService } from "../../services/Bear.service";
 import { AddBearModal } from "./AddBear.modal";
@@ -14,8 +14,11 @@ dayjs.extend(utc)
 export const MapComponent: FC<{ userUid?: string }> = (props) => {
     const queryClient = useQueryClient();
 
+    const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
+    const [selectedFilter, setSelectedFilter] = useState<string>("Ultima saptamana");
+
     const userThumbs = useMutation({ mutationFn: (body: { userUid: string, bearUid: string, dir: "up" | "down" }) => BearService.thumbs(body.userUid, body.bearUid, body.dir) });
-    const { data: bears } = useQuery({ queryKey: ["bears-list"], queryFn: () => BearService.list() })
+    const { data: bears } = useQuery({ queryKey: ["bears-list", selectedFilter], queryFn: () => BearService.list(selectedFilter) })
     const createBear = useMutation({ mutationFn: (bear: CreateBearDto) => BearService.create(bear) });
     const mapRef = useRef<MapView>(null);
     const markerCallout = useRef<MapCallout>(null);
@@ -34,6 +37,32 @@ export const MapComponent: FC<{ userUid?: string }> = (props) => {
         latitudeDelta: 6,
         longitudeDelta: 6,
     });
+
+
+
+    const FilterOptions = [
+        {
+            id: "1",
+            title: "Astazi",
+        },
+        {
+            id: "2",
+            title: "Ultima saptamana",
+        },
+        {
+            id: "3",
+            title: "Ultimele 2 saptamani",
+        },
+        {
+            id: "4",
+            title: "Ultima luna",
+        },
+        {
+            id: "5",
+            title: "Ultimele 3 luni",
+        },
+    ];
+
 
     useEffect(() => {
         if (!bears) return;
@@ -101,7 +130,7 @@ export const MapComponent: FC<{ userUid?: string }> = (props) => {
     };
 
     const renderMarkerView = (bear: BearDto): JSX.Element => {
-        return <View style={{ padding: 10, maxWidth: Dimensions.get('window').width - 40 }}>
+        return <View style={{ padding: 10, maxWidth: Dimensions.get("window").width - 40 }}>
             <TouchableOpacity onPress={() => {
                 mapMaker.current?.hideCallout();
             }} style={{ position: "absolute", right: 0, top: 0 }}>
@@ -122,9 +151,30 @@ export const MapComponent: FC<{ userUid?: string }> = (props) => {
         </View>;
     }
 
+    type ItemProps = { title: string };
+
+
+    const Item = ({ title }: ItemProps) => (
+        <TouchableOpacity onPress={() => {
+            setSelectedFilter(title);
+            setIsFilterOpen(false);
+        }} style={{
+            borderTopWidth: 1,
+            borderTopColor: "#dadada",
+            paddingVertical: 7,
+            paddingHorizontal: 15,
+            flexDirection: "row",
+            alignItems: "center"
+        }}>
+            {title === selectedFilter && <Image style={{ width: 12, height: 12, marginRight: 10 }} source={require("../../assets/icons/checked.png")}></Image>}
+            <Text>{title}</Text>
+        </TouchableOpacity>
+    );
+
+
     return (
         <View style={{ flexDirection: "column" }}>
-            <View style={[styles.mapContainer, { height: '100%' }]}>
+            <View style={[styles.mapContainer, { height: "100%" }]}>
                 <MapView
                     ref={mapRef}
                     initialRegion={selectedRegion}
@@ -133,12 +183,15 @@ export const MapComponent: FC<{ userUid?: string }> = (props) => {
                     showsPointsOfInterest={true}
                     showsBuildings={false}
                     onRegionChange={(region) => setSelectedRegion(region)}
+                    onPress={() => {
+                        setIsFilterOpen(false);
+                    }}
                 >
                     {allBears.map(m => <Marker
                         ref={mapMaker}
                         key={m.uid}
                         coordinate={{ latitude: m.location.lat, longitude: m.location.lng }}
-                        image={{ uri: 'bear-pin' }}
+                        image={{ uri: "bear-pin" }}
                         centerOffset={{ x: 0.0, y: -21.5 }}
                     >
                         <Callout ref={markerCallout}>
@@ -152,6 +205,20 @@ export const MapComponent: FC<{ userUid?: string }> = (props) => {
                 </View> */}
             </View>
 
+            <View style={{ position: "absolute", top: 60, right: 20, backgroundColor: "#FFF", borderRadius: 7 }}>
+                <TouchableOpacity onPress={() => {
+                    setIsFilterOpen(prev => !prev);
+                }} style={{ paddingLeft: 15, paddingHorizontal: 10, flexDirection: "row", alignItems: "center", justifyContent: "flex-end" }}>
+                    <Text>{selectedFilter} ({bears?.length})</Text>
+                    <Image style={{ width: 30, height: 30 }} source={require("../../assets/icons/dropdown.png")}></Image>
+                </TouchableOpacity>
+                {isFilterOpen && <FlatList
+                    data={FilterOptions}
+                    renderItem={({ item }) => <Item title={item.title} />}
+                    keyExtractor={item => item.id}
+                />}
+            </View>
+
             <AddBearModal userUid={props.userUid} visible={modalVisible} onSave={async (newBear) => {
                 try {
                     const res = await createBear.mutateAsync(newBear);
@@ -163,7 +230,7 @@ export const MapComponent: FC<{ userUid?: string }> = (props) => {
             }} onClose={() => setModalVisible(false)} selectedRegion={selectedRegion} />
 
             <View style={{ width: "100%", alignItems: "center" }}>
-                <TouchableOpacity onPress={() => setModalVisible(true)} style={{ marginBottom: 20, width: Dimensions.get('window').width - 40, borderRadius: 7, backgroundColor: "#ff3333", paddingVertical: 10, position: "absolute", bottom: 0 }}>
+                <TouchableOpacity onPress={() => setModalVisible(true)} style={{ marginBottom: 20, width: Dimensions.get("window").width - 40, borderRadius: 7, backgroundColor: "#ff3333", paddingVertical: 10, position: "absolute", bottom: 0 }}>
                     <Text style={{ textAlign: "center", color: "#ffffff", fontSize: 17, fontWeight: "normal" }}>+ Adauga</Text>
                 </TouchableOpacity>
             </View>
@@ -173,8 +240,8 @@ export const MapComponent: FC<{ userUid?: string }> = (props) => {
 
 const styles = StyleSheet.create({
     mapContainer: {
-        justifyContent: 'flex-end',
-        alignItems: 'flex-end',
+        justifyContent: "flex-end",
+        alignItems: "flex-end",
     },
     map: {
         ...StyleSheet.absoluteFillObject,

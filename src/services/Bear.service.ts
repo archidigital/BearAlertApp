@@ -32,8 +32,10 @@ const listMock: BearDto[] = [
 export class BearService {
     private static _ROUTE = "/bears"
 
-    public static async list(): Promise<BearDto[]> {
-        return await FetchHelper.fetchJson(this._ROUTE + "/list", "POST");
+    public static async list(selectedFilter: string): Promise<BearDto[]> {
+        return await FetchHelper.fetchJson(this._ROUTE + "/list", "POST", {
+            selectedFilter: selectedFilter
+        });
     }
 
     public static async create(body: CreateBearDto): Promise<BearDto> {
