@@ -11,6 +11,7 @@ import utc from "dayjs/plugin/utc";
 import { UserInfo } from "../../business/DTO/user/user.dto";
 import { UserService } from "../../services/User.service";
 import DeviceInfo from "react-native-device-info";
+import PushNotificationIOS from "@react-native-community/push-notification-ios";
 
 dayjs.extend(utc)
 
@@ -19,6 +20,8 @@ export const MapComponent: FC = () => {
     const queryClient = useQueryClient();
 
     const userCreate = useMutation({ mutationFn: (newUser: UserInfo) => UserService.upsertUserInfo(newUser) });
+    const userEnableNotifications = useMutation({ mutationFn: (body: { userUid: string, token: string }) => UserService.userEnableNotifications(body.userUid, body.token) });
+
     const userThumbs = useMutation({ mutationFn: (body: { userUid: string, bearUid: string, dir: "up" | "down" }) => BearService.thumbs(body.userUid, body.bearUid, body.dir) });
     const { data: bears } = useQuery({ queryKey: ["bears-list"], queryFn: () => BearService.list() })
     const createBear = useMutation({ mutationFn: (bear: CreateBearDto) => BearService.create(bear) });
@@ -63,6 +66,27 @@ export const MapComponent: FC = () => {
         if (!bears) return;
         setAllBears(bears);
     }, [bears]);
+
+    useEffect(() => {
+        PushNotificationIOS.addEventListener("register", onRegisterForNotifications);
+        PushNotificationIOS.addEventListener("registrationError", onRegistrationError);
+        return () => {
+            PushNotificationIOS.removeEventListener("register");
+            PushNotificationIOS.removeEventListener("registrationError");
+        };
+    });
+
+    const onRegisterForNotifications = async (deviceToken: string) => {
+        if (!userUid) return;
+        await userEnableNotifications.mutateAsync({ token: deviceToken, userUid: userUid })
+    };
+    const onRegistrationError = (error: {
+        message: string;
+        code: number;
+        details: any;
+    }) => {
+        Alert.alert(error.code.toString(), `${error.message}. ${JSON.stringify(error.details)}`);
+    };
 
     const getLatLongDelta = (zoom: number, latitude: number): number[] => {
         const LONGITUDE_DELTA = Math.exp(Math.log(360) - zoom * Math.LN2);
@@ -185,7 +209,13 @@ export const MapComponent: FC = () => {
                 }
 
             }} onClose={() => setModalVisible(false)} selectedRegion={selectedRegion} />
+
             <View style={{ width: "100%", alignItems: "center" }}>
+                <TouchableOpacity onPress={async () => {
+                    await PushNotificationIOS.requestPermissions();
+                }} style={{ marginBottom: 50, width: Dimensions.get('window').width - 40, borderRadius: 7, backgroundColor: "#ff3333", paddingVertical: 10, position: "absolute", bottom: 50 }}>
+                    <Text style={{ textAlign: "center", color: "#ffffff", fontSize: 17, fontWeight: "normal" }}>Notifica</Text>
+                </TouchableOpacity>
                 <TouchableOpacity onPress={() => setModalVisible(true)} style={{ marginBottom: 50, width: Dimensions.get('window').width - 40, borderRadius: 7, backgroundColor: "#ff3333", paddingVertical: 10, position: "absolute", bottom: 0 }}>
                     <Text style={{ textAlign: "center", color: "#ffffff", fontSize: 17, fontWeight: "normal" }}>+ Adauga</Text>
                 </TouchableOpacity>

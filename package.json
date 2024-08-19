@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@react-native-community/datetimepicker": "^8.2.0",
+    "@react-native-community/push-notification-ios": "^1.11.0",
     "@tanstack/react-query": "^5.51.23",
     "dayjs": "^1.11.12",
     "react": "18.2.0",
