@@ -1,21 +1,32 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FC, Fragment, useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View, Alert, Modal, Pressable, SafeAreaView, Dimensions } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View, Alert, Modal, Pressable, SafeAreaView, Dimensions, Image } from "react-native";
 
-import MapView, { Marker, Region } from "react-native-maps";
+import MapView, { Callout, MapCallout, MapMarker, Marker, Region } from "react-native-maps";
 import { BearService } from "../../services/Bear.service";
 import { AddBearModal } from "./AddBear.modal";
 import { BearDto, CreateBearDto } from "../../business/DTO/bear/bear.dto";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
+import { UserInfo } from "../../business/DTO/user/user.dto";
+import { UserService } from "../../services/User.service";
+import DeviceInfo from "react-native-device-info";
 
 dayjs.extend(utc)
 
 
 export const MapComponent: FC = () => {
+    const queryClient = useQueryClient();
+
+    const userCreate = useMutation({ mutationFn: (newUser: UserInfo) => UserService.upsertUserInfo(newUser) });
+    const userThumbs = useMutation({ mutationFn: (body: { userUid: string, bearUid: string, dir: "up" | "down" }) => BearService.thumbs(body.userUid, body.bearUid, body.dir) });
     const { data: bears } = useQuery({ queryKey: ["bears-list"], queryFn: () => BearService.list() })
     const createBear = useMutation({ mutationFn: (bear: CreateBearDto) => BearService.create(bear) });
     const mapRef = useRef<MapView>(null);
+    const markerCallout = useRef<MapCallout>(null);
+    const mapMaker = useRef<MapMarker>(null);
+
+    const [userUid, setUserUid] = useState<string | undefined>(undefined);
 
     const [zoom, setZoom] = useState<number>(8);
     const [modalVisible, setModalVisible] = useState(false);
@@ -30,6 +41,23 @@ export const MapComponent: FC = () => {
         latitudeDelta: 6,
         longitudeDelta: 6,
     });
+
+    // store user info
+    useEffect(() => {
+        (async () => {
+            try {
+                let deviceId = await DeviceInfo.getDeviceToken();
+                const res = await userCreate.mutateAsync({ deviceId: deviceId });
+                setUserUid(res.response);
+            } catch (e) {
+                if ((e as Error).message === "Device check is only available for physical devices") {
+                    let deviceId = "DEVELOPMENT-DEVICE";
+                    const res = await userCreate.mutateAsync({ deviceId: deviceId });
+                    setUserUid(res.response);
+                }
+            }
+        })();
+    }, [])
 
     useEffect(() => {
         if (!bears) return;
@@ -51,6 +79,15 @@ export const MapComponent: FC = () => {
         Math.log(360 / longitudeDelta) / Math.LN2
     );
 
+    const onThumbs = async (bearUid: string, dir: "up" | "down") => {
+        if (!userUid) return;
+        const res = await userThumbs.mutateAsync({ userUid: userUid, bearUid: bearUid, dir: dir });
+        if (res.success) {
+            queryClient.invalidateQueries({ queryKey: ["bears-list"] });
+        } else {
+            Alert.alert("A aparut o problema", res.message);
+        }
+    };
 
     const handleZoom = (isZoomIn = false) => {
         let currentZoomLevel = calcCurrentZoomLevel(selectedRegion.longitudeDelta);
@@ -87,6 +124,27 @@ export const MapComponent: FC = () => {
         mapRef?.current?.animateToRegion(zoomedInRegion, 100);
     };
 
+    const renderMarkerView = (bear: BearDto): JSX.Element => {
+        return <View style={{ padding: 10, maxWidth: Dimensions.get('window').width - 40 }}>
+            <TouchableOpacity onPress={() => {
+                mapMaker.current?.hideCallout();
+            }} style={{ position: "absolute", right: 0, top: 0 }}>
+                <Image style={{ width: 30, height: 30 }} source={require("../../assets/icons/close.png")}></Image>
+            </TouchableOpacity>
+            <Text style={{ fontWeight: "bold", marginBottom: 10, marginRight: 20 }}>{bear.description}</Text>
+            <Text style={{ marginBottom: 10 }}>{"Vazut la: " + dayjs(bear.spottedAt).utc(true).local().format("DD/MM/YYYY HH:mm")}</Text>
+            <View style={{ flexDirection: "row", justifyContent: "space-evenly", width: "100%" }}>
+                <TouchableOpacity style={{ flexDirection: "row", alignItems: "center" }} onPress={async () => await onThumbs(bear.uid, "down")}>
+                    <Image style={{ width: 30, height: 30 }} source={require("../../assets/icons/thumbs-down.png")}></Image>
+                    <Text>{bear.votes.down}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={{ flexDirection: "row", alignItems: "center" }} onPress={async () => await onThumbs(bear.uid, "up")}>
+                    <Image style={{ width: 30, height: 30 }} source={require("../../assets/icons/thumbs-up.png")}></Image>
+                    <Text>{bear.votes.up}</Text>
+                </TouchableOpacity>
+            </View>
+        </View>;
+    }
 
     return (
         <View style={{ flexDirection: "column" }}>
@@ -101,13 +159,16 @@ export const MapComponent: FC = () => {
                     onRegionChange={(region) => setSelectedRegion(region)}
                 >
                     {allBears.map(m => <Marker
+                        ref={mapMaker}
                         key={m.uid}
                         coordinate={{ latitude: m.location.lat, longitude: m.location.lng }}
-                        title={m.description}
-                        description={"Vazut la: " + dayjs(m.spottedAt).utc(true).local().format("DD/MM/YYYY HH:mm")}
                         image={{ uri: 'bear-pin' }}
                         centerOffset={{ x: 0.0, y: -21.5 }}
-                    />)}
+                    >
+                        <Callout ref={markerCallout}>
+                            {renderMarkerView(m)}
+                        </Callout>
+                    </Marker>)}
                 </MapView>
                 {/* <View style={{ flexDirection: "row", margin: 10 }}>
                     <TouchableOpacity onPress={() => handleZoom(true)} style={{ backgroundColor: "#f3f6f9", width: 30, height: 30, justifyContent: "center", alignItems: "center", marginRight: 10 }}><Text style={{ color: "gray", fontSize: 20 }}>+</Text></TouchableOpacity>
@@ -115,7 +176,7 @@ export const MapComponent: FC = () => {
                 </View> */}
             </View>
 
-            <AddBearModal visible={modalVisible} onSave={async (newBear) => {
+            <AddBearModal userUid={userUid} visible={modalVisible} onSave={async (newBear) => {
                 try {
                     const res = await createBear.mutateAsync(newBear);
                     setAllBears(prev => [...prev, res]);

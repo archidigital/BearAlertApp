@@ -7,6 +7,7 @@ import dayjs from "dayjs";
 
 
 export type ModalProps = {
+    userUid?: string;
     visible: boolean;
     onClose(): void;
     onSave(newBear: CreateBearDto): Promise<void>;
@@ -35,13 +36,16 @@ export const AddBearModal: FC<ModalProps> = (props) => {
 
 
     const onSave = async () => {
+        if (!props.userUid) return;
+        
         const newBear: CreateBearDto = {
             description: description,
             location: {
                 lat: markerCoordinate.latitude,
                 lng: markerCoordinate.longitude
             },
-            dateTime: date.getTime()
+            dateTime: date.getTime(),
+            userUid: props.userUid
         };
 
         await props.onSave(newBear);
