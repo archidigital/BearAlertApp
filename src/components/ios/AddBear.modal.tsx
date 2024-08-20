@@ -106,8 +106,9 @@ export const AddBearModal: FC<ModalProps> = (props) => {
                         <TextInput
                             onChangeText={(text) => setDescription(text)}
                             style={{ padding: 20, backgroundColor: "#FFF", borderRadius: 10 }}
-                            placeholder="Urs vazut pe Jepii mici"
+                            placeholder="Urs vazut pe Transfagarasan, zona Vidraru"
                             maxLength={5000}
+                            autoCorrect={false}
                         />
                     </View>
                     <View style={{ backgroundColor: "#FFF", marginTop: 10, paddingVertical: 10, paddingHorizontal: 20, flexDirection: "row", justifyContent: "space-between", alignItems: 'center', borderRadius: 10 }}>

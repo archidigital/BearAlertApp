@@ -22,8 +22,7 @@ export const MapComponent: FC = () => {
     const { data: bears } = useQuery({ queryKey: ["bears-list", selectedFilter], queryFn: () => BearService.list(selectedFilter), enabled: FetchHelper.hasAuthToken })
     const createBear = useMutation({ mutationFn: (bear: CreateBearDto) => BearService.create(bear) });
     const mapRef = useRef<MapView>(null);
-    const markerCallout = useRef<MapCallout>(null);
-    const mapMaker = useRef<MapMarker>(null);
+    const mapMakers = useRef<MapMarker[]>([]);
 
     const [modalVisible, setModalVisible] = useState(false);
     const [allBears, setAllBears] = useState<BearDto[]>([]);
@@ -78,10 +77,10 @@ export const MapComponent: FC = () => {
     //     mapRef?.current?.animateToRegion(zoomedInRegion, 100);
     // };
 
-    const renderMarkerView = (bear: BearDto): JSX.Element => {
-        return <View style={{ padding: 10, maxWidth: Dimensions.get("window").width - 40 }}>
+    const renderMarkerView = (bear: BearDto, i: number): JSX.Element => {
+        return <View style={{ padding: 10, width: 300 }}>
             <TouchableOpacity onPress={() => {
-                mapMaker.current?.hideCallout();
+                mapMakers.current[i].hideCallout();
             }} style={{ position: "absolute", right: 0, top: 0 }}>
                 <Image style={{ width: 30, height: 30 }} source={require("../../assets/icons/close.png")}></Image>
             </TouchableOpacity>
@@ -136,15 +135,18 @@ export const MapComponent: FC = () => {
                         setIsFilterOpen(false);
                     }}
                 >
-                    {allBears.map(m => <Marker
-                        ref={mapMaker}
+                    {allBears.map((m, i) => <Marker
+                        ref={el => {
+                            if (!el) return;
+                            mapMakers.current[i] = el
+                        }}
                         key={m.uid}
                         coordinate={{ latitude: m.location.lat, longitude: m.location.lng }}
                         image={{ uri: "bear-pin" }}
                         centerOffset={{ x: 0.0, y: -21.5 }}
                     >
-                        <Callout ref={markerCallout}>
-                            {renderMarkerView(m)}
+                        <Callout>
+                            {renderMarkerView(m, i)}
                         </Callout>
                     </Marker>)}
                 </MapView>
