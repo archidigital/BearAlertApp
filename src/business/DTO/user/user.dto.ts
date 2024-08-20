@@ -1,6 +1,7 @@
 
 export type UserInfo = {
     deviceId: string;
+    os: string;
 };
 
 export type UserInfoDto = {

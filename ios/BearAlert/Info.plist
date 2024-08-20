@@ -32,11 +32,16 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Locatia este necesara ca sa primesti alerte.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>Locatia este necesara ca sa primesti alerte.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string></string>
+	<string>Locatia este necesara ca sa primesti alerte.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
+		<string>location</string>
 		<string>remote-notification</string>
 	</array>
 	<key>UILaunchStoryboardName</key>

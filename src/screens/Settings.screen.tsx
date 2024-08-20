@@ -1,9 +1,10 @@
-import PushNotificationIOS, { PushNotificationPermissions } from "@react-native-community/push-notification-ios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FC, useEffect, useState } from "react";
 import { Alert, Dimensions, Keyboard, SafeAreaView, Switch, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { UserService } from "../services/User.service";
 import { useKeyboardHeight } from "../hooks/useKeyboardHeight";
+import { usePermissions } from "../hooks/usePermissions";
+import PushNotificationIOS from "@react-native-community/push-notification-ios";
 
 export const SettingsScreen: FC<{ userUid?: string }> = (props) => {
     const queryClient = useQueryClient();
@@ -24,56 +25,51 @@ export const SettingsScreen: FC<{ userUid?: string }> = (props) => {
 
     const [radius, setRadius] = useState<string>("1000");
 
-    // const [permissions, setPermissions] = useState<PushNotificationPermissions>();
-
-    // useEffect(() => {
-    //     PushNotificationIOS.checkPermissions((permissions) => {
-    //         setPermissions(permissions)
-    //     });
-    // }, []);
+    const { locationEnabled, notificationsEnabled, requestLocationPermission, requestNotificationPermission, deviceToken } = usePermissions();
 
     useEffect(() => {
         if (!userInfo) return;
         setRadius(userInfo.radius.toString());
     }, [userInfo]);
 
+    // store device notification token
     useEffect(() => {
-        PushNotificationIOS.addEventListener("register", onRegisterForNotifications);
-        PushNotificationIOS.addEventListener("registrationError", onRegistrationError);
-        return () => {
-            PushNotificationIOS.removeEventListener("register");
-            PushNotificationIOS.removeEventListener("registrationError");
-        };
-    });
-
-    const onRegisterForNotifications = async (deviceToken: string) => {
+        if (!deviceToken) return;
+        if (!notificationsEnabled) return;
         if (!props.userUid) return;
-        await userEnableNotifications.mutateAsync({ token: deviceToken, userUid: props.userUid });
-        queryClient.invalidateQueries({ queryKey: ["user-info"] });
-    };
+        (async () => {
+            await userEnableNotifications.mutateAsync({ token: deviceToken, userUid: props.userUid! });
+            queryClient.invalidateQueries({ queryKey: ["user-info"] });
+        })();
+    }, [deviceToken, props.userUid, notificationsEnabled]);
 
-    const onRegistrationError = (error: {
-        message: string;
-        code: number;
-        details: any;
-    }) => {
-        Alert.alert(error.code.toString(), `${error.message}. ${JSON.stringify(error.details)}`);
-    };
+    // handle notifications disabled via settings
+    useEffect(() => {
+        if (!userInfo) return;
+        if (!props.userUid) return;
 
-    const notificationsEnabled = (): boolean => {
-        return userInfo?.alertsEnabled ?? false;
-        // return permissions?.authorizationStatus === 2;
-    }
+        (async () => {
+            if (notificationsEnabled == false && userInfo.alertsEnabled == true) {
+                await userDisableNotifications.mutateAsync({ userUid: props.userUid! });
+            }
+        })();
 
-    const toggleSwitch = async (toggled: boolean): Promise<void> => {
+    }, [props.userUid, notificationsEnabled, userInfo]);
+
+    const toggleNotificationSwitch = async (toggled: boolean): Promise<void> => {
         if (toggled === false) {
             // disable
-            PushNotificationIOS.abandonPermissions();
-            if (!props.userUid) return;
-            await userDisableNotifications.mutateAsync({ userUid: props.userUid });
-            queryClient.invalidateQueries({ queryKey: ["user-info"] });
+            // PushNotificationIOS.abandonPermissions();
         } else {
-            await PushNotificationIOS.requestPermissions();
+            requestNotificationPermission();
+        }
+    };
+
+    const toggleLocationSwitch = async (toggled: boolean): Promise<void> => {
+        if (toggled === false) {
+            // disable
+        } else {
+            await requestLocationPermission();
         }
     };
 
@@ -83,15 +79,16 @@ export const SettingsScreen: FC<{ userUid?: string }> = (props) => {
             <Text style={{ fontSize: 17, marginBottom: 20 }}>Activeaza notificarile ca sa primesti alerte cand un urs este in preajma.</Text>
             <View style={{ backgroundColor: "#FFF", paddingVertical: 5, paddingHorizontal: 10, borderRadius: 7 }}>
                 <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                    <Text style={{ fontSize: 17 }}>Notificari pornite:</Text>
+                    <Text style={{ fontSize: 17 }}>Notificari activate:</Text>
                     <Switch
-                        thumbColor={notificationsEnabled() ? '#fff' : '#fff'}
+                        thumbColor={notificationsEnabled ? '#fff' : '#fff'}
                         ios_backgroundColor="#dadada"
-                        onValueChange={async (toggled) => await toggleSwitch(toggled)}
-                        value={notificationsEnabled()}
+                        onValueChange={async (toggled) => await toggleNotificationSwitch(toggled)}
+                        value={notificationsEnabled}
+                        disabled={notificationsEnabled}
                     />
                 </View>
-                {notificationsEnabled() && (
+                {notificationsEnabled && (
                     <View style={{ borderTopWidth: 1, borderTopColor: "#dadada", marginTop: 10 }}>
                         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
                             <Text style={{ fontSize: 17, marginTop: 10 }}>Raza (metri):</Text>
@@ -106,6 +103,20 @@ export const SettingsScreen: FC<{ userUid?: string }> = (props) => {
                         </View>
                     </View>
                 )}
+            </View>
+
+            <Text style={{ fontSize: 17, marginVertical: 20 }}>Este necesara deasemenea locatia dispozitivului.</Text>
+            <View style={{ backgroundColor: "#FFF", paddingVertical: 5, paddingHorizontal: 10, borderRadius: 7 }}>
+                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                    <Text style={{ fontSize: 17 }}>Locatia activata:</Text>
+                    <Switch
+                        thumbColor={locationEnabled ? '#fff' : '#fff'}
+                        ios_backgroundColor="#dadada"
+                        onValueChange={async (toggled) => await toggleLocationSwitch(toggled)}
+                        value={locationEnabled}
+                        disabled={locationEnabled}
+                    />
+                </View>
             </View>
 
             {parseInt(radius) !== userInfo?.radius && (

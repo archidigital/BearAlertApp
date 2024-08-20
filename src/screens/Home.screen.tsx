@@ -15,12 +15,12 @@ export const HomeScreen: FC<{ userUid?: string; setUserUid(userUid: string): voi
         (async () => {
             try {
                 let deviceId = await DeviceInfo.getDeviceToken();
-                const res = await userCreate.mutateAsync({ deviceId: deviceId });
+                const res = await userCreate.mutateAsync({ deviceId: deviceId, os: "ios" });
                 if (res.response) props.setUserUid(res.response);
             } catch (e) {
                 if ((e as Error).message === "Device check is only available for physical devices") {
                     let deviceId = "DEVELOPMENT-DEVICE";
-                    const res = await userCreate.mutateAsync({ deviceId: deviceId });
+                    const res = await userCreate.mutateAsync({ deviceId: deviceId, os: "ios" });
                     if (res.response) props.setUserUid(res.response);
                 }
             }

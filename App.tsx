@@ -6,6 +6,8 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { HomeScreen } from './src/screens/Home.screen';
 import { SettingsScreen } from './src/screens/Settings.screen';
 import SplashScreen from 'react-native-splash-screen';
+import { usePermissions } from './src/hooks/usePermissions';
+import { WebhookService } from './src/services/Webhooks.service';
 const queryClient = new QueryClient()
 
 const Tab = createBottomTabNavigator();
@@ -14,6 +16,27 @@ function App(): React.JSX.Element {
   const isDarkMode = useColorScheme() === 'dark'; // TODO:
 
   const [userUid, setUserUid] = useState<string | undefined>(undefined);
+
+  const { locationEnabled, clearDeviceLocationWatch, watchDeviceLocation, devicePosition } = usePermissions();
+
+  // start watching device location
+  useEffect(() => {
+    if (!locationEnabled) {
+      clearDeviceLocationWatch();
+      return;
+    } else {
+      watchDeviceLocation();
+    }
+  }, [locationEnabled]);
+
+  // send device location
+  useEffect(() => {
+    if (!userUid) return;
+    if (!devicePosition) return;
+    (async () => {
+      await WebhookService.sendLog(userUid, WebhookService.toDomain(devicePosition));
+    })();
+  }, [userUid, devicePosition]);
 
 
   useEffect(() => {
