@@ -11,7 +11,6 @@ import { FetchHelper } from "../../helpers/fetch.helper";
 
 dayjs.extend(utc)
 
-
 export const MapComponent: FC = () => {
     const queryClient = useQueryClient();
 
@@ -85,7 +84,7 @@ export const MapComponent: FC = () => {
                 <Image style={{ width: 30, height: 30 }} source={require("../../assets/icons/close.png")}></Image>
             </TouchableOpacity>
             <Text style={{ fontWeight: "bold", marginBottom: 10, marginRight: 20 }}>{bear.description}</Text>
-            <Text style={{ marginBottom: 10 }}>{"Vazut la: " + dayjs(bear.spottedAt).utc(true).local().format("DD/MM/YYYY HH:mm")}</Text>
+            <Text style={{ marginBottom: 10 }}>{"Vazut la: " + dayjs(bear.spottedAt).utc().local().format("DD/MM/YYYY HH:mm")}</Text>
             <View style={{ flexDirection: "row", justifyContent: "space-evenly", width: "100%" }}>
                 <TouchableOpacity style={{ flexDirection: "row", alignItems: "center" }} onPress={async () => await onThumbs(bear.uid, "down")}>
                     <Image style={{ width: 30, height: 30 }} source={require("../../assets/icons/thumbs-down.png")}></Image>
