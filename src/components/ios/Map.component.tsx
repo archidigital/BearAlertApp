@@ -7,18 +7,19 @@ import { AddBearModal } from "./AddBear.modal";
 import { BearDto, CreateBearDto } from "../../business/DTO/bear/bear.dto";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
+import { FetchHelper } from "../../helpers/fetch.helper";
 
 dayjs.extend(utc)
 
 
-export const MapComponent: FC<{ userUid?: string }> = (props) => {
+export const MapComponent: FC = () => {
     const queryClient = useQueryClient();
 
     const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
     const [selectedFilter, setSelectedFilter] = useState<string>("Ultima saptamana");
 
-    const userThumbs = useMutation({ mutationFn: (body: { userUid: string, bearUid: string, dir: "up" | "down" }) => BearService.thumbs(body.userUid, body.bearUid, body.dir) });
-    const { data: bears } = useQuery({ queryKey: ["bears-list", selectedFilter], queryFn: () => BearService.list(selectedFilter) })
+    const userThumbs = useMutation({ mutationFn: (body: { bearUid: string, dir: "up" | "down" }) => BearService.thumbs(body.bearUid, body.dir) });
+    const { data: bears } = useQuery({ queryKey: ["bears-list", selectedFilter], queryFn: () => BearService.list(selectedFilter), enabled: FetchHelper.hasAuthToken })
     const createBear = useMutation({ mutationFn: (bear: CreateBearDto) => BearService.create(bear) });
     const mapRef = useRef<MapView>(null);
     const markerCallout = useRef<MapCallout>(null);
@@ -63,8 +64,7 @@ export const MapComponent: FC<{ userUid?: string }> = (props) => {
     }, [bears]);
 
     const onThumbs = async (bearUid: string, dir: "up" | "down") => {
-        if (!props.userUid) return;
-        const res = await userThumbs.mutateAsync({ userUid: props.userUid, bearUid: bearUid, dir: dir });
+        const res = await userThumbs.mutateAsync({ bearUid: bearUid, dir: dir });
         if (res.success) {
             queryClient.invalidateQueries({ queryKey: ["bears-list"] });
         } else {
@@ -168,7 +168,7 @@ export const MapComponent: FC<{ userUid?: string }> = (props) => {
                 />}
             </View>
 
-            <AddBearModal userUid={props.userUid} visible={modalVisible} onSave={async (newBear) => {
+            <AddBearModal visible={modalVisible} onSave={async (newBear) => {
                 try {
                     const res = await createBear.mutateAsync(newBear);
                     setAllBears(prev => [...prev, res]);

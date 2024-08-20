@@ -4,24 +4,17 @@ import { Alert, Dimensions, Keyboard, SafeAreaView, Switch, Text, TextInput, Tou
 import { UserService } from "../services/User.service";
 import { useKeyboardHeight } from "../hooks/useKeyboardHeight";
 import { usePermissions } from "../hooks/usePermissions";
-import PushNotificationIOS from "@react-native-community/push-notification-ios";
 
-export const SettingsScreen: FC<{ userUid?: string }> = (props) => {
+export const SettingsScreen: FC = () => {
     const queryClient = useQueryClient();
 
     const keyboardHeight = useKeyboardHeight();
 
-    const userEnableNotifications = useMutation({ mutationFn: (body: { userUid: string, token: string }) => UserService.userEnableNotifications(body.userUid, body.token) });
-    const userDisableNotifications = useMutation({ mutationFn: (body: { userUid: string }) => UserService.userDisableNotifications(body.userUid) });
-    const userUpdateSettings = useMutation({ mutationFn: (body: { userUid: string, radius: number }) => UserService.userUpdateSettings(body.userUid, body.radius) });
+    const userEnableNotifications = useMutation({ mutationFn: (body: { token: string }) => UserService.userEnableNotifications(body.token) });
+    const userDisableNotifications = useMutation({ mutationFn: () => UserService.userDisableNotifications() });
+    const userUpdateSettings = useMutation({ mutationFn: (body: { radius: number }) => UserService.userUpdateSettings(body.radius) });
 
-
-    const { data: userInfo } = useQuery({
-        queryKey: ["user-info", props.userUid], queryFn: () => {
-            if (!props.userUid) return;
-            return UserService.getUserInfo(props.userUid);
-        }, enabled: !!props.userUid
-    });
+    const { data: userInfo } = useQuery({ queryKey: ["user-info"], queryFn: () => UserService.getUserInfo() });
 
     const [radius, setRadius] = useState<string>("1000");
 
@@ -36,25 +29,23 @@ export const SettingsScreen: FC<{ userUid?: string }> = (props) => {
     useEffect(() => {
         if (!deviceToken) return;
         if (!notificationsEnabled) return;
-        if (!props.userUid) return;
         (async () => {
-            await userEnableNotifications.mutateAsync({ token: deviceToken, userUid: props.userUid! });
+            await userEnableNotifications.mutateAsync({ token: deviceToken });
             queryClient.invalidateQueries({ queryKey: ["user-info"] });
         })();
-    }, [deviceToken, props.userUid, notificationsEnabled]);
+    }, [deviceToken, notificationsEnabled]);
 
     // handle notifications disabled via settings
     useEffect(() => {
         if (!userInfo) return;
-        if (!props.userUid) return;
 
         (async () => {
             if (notificationsEnabled == false && userInfo.alertsEnabled == true) {
-                await userDisableNotifications.mutateAsync({ userUid: props.userUid! });
+                await userDisableNotifications.mutateAsync();
             }
         })();
 
-    }, [props.userUid, notificationsEnabled, userInfo]);
+    }, [notificationsEnabled, userInfo]);
 
     const toggleNotificationSwitch = async (toggled: boolean): Promise<void> => {
         if (toggled === false) {
@@ -121,8 +112,7 @@ export const SettingsScreen: FC<{ userUid?: string }> = (props) => {
 
             {parseInt(radius) !== userInfo?.radius && (
                 <TouchableOpacity onPress={async () => {
-                    if (!props.userUid) return;
-                    const res = await userUpdateSettings.mutateAsync({ userUid: props.userUid, radius: parseInt(radius) });
+                    const res = await userUpdateSettings.mutateAsync({ radius: parseInt(radius) });
                     if (!res.success) {
                         Alert.alert("A aparut o problema", res.errorList?.join(","));
                     } else {

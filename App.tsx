@@ -15,8 +15,6 @@ const Tab = createBottomTabNavigator();
 function App(): React.JSX.Element {
   const isDarkMode = useColorScheme() === 'dark'; // TODO:
 
-  const [userUid, setUserUid] = useState<string | undefined>(undefined);
-
   const { locationEnabled, clearDeviceLocationWatch, watchDeviceLocation, devicePosition } = usePermissions();
 
   // start watching device location
@@ -31,12 +29,11 @@ function App(): React.JSX.Element {
 
   // send device location
   useEffect(() => {
-    if (!userUid) return;
     if (!devicePosition) return;
     (async () => {
-      await WebhookService.sendLog(userUid, WebhookService.toDomain(devicePosition));
+      await WebhookService.sendLog(WebhookService.toDomain(devicePosition));
     })();
-  }, [userUid, devicePosition]);
+  }, [devicePosition]);
 
 
   useEffect(() => {
@@ -58,8 +55,8 @@ function App(): React.JSX.Element {
           tabBarInactiveTintColor: 'gray',
           headerShown: false
         })}>
-          <Tab.Screen name="Harta" children={() => <HomeScreen userUid={userUid} setUserUid={(userUid) => setUserUid(userUid)} />} />
-          <Tab.Screen name="Setari" children={() => <SettingsScreen userUid={userUid} />} />
+          <Tab.Screen name="Harta" children={() => <HomeScreen />} />
+          <Tab.Screen name="Setari" children={() => <SettingsScreen />} />
         </Tab.Navigator>
 
       </NavigationContainer>

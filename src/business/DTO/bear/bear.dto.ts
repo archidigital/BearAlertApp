@@ -19,5 +19,4 @@ export type CreateBearDto = {
         lng: number;
     },
     dateTime: number;
-    userUid: string;
 };

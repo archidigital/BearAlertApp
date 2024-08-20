@@ -3,15 +3,26 @@ import { EnvVariables } from "../config/env-variables"
 export class FetchHelper {
     private static _URL = EnvVariables._API_URL;
     private static _ACCESS_TOKEN = EnvVariables._ACCESS_TOKEN;
+    private static _AUTH_TOKEN: string | null = null;
+
+    public static set AUTH_TOKEN(authToken: string) {
+        this._AUTH_TOKEN = authToken;
+    }
+
+    public static get hasAuthToken(): boolean {
+        return this._AUTH_TOKEN != null;
+    }
+
     public static async fetchJson(route: string, method: string, body?: any): Promise<any> {
         const url = this._URL + route;
+
         try {
             const res = await fetch(url, {
                 method: method,
                 body: body != null ? JSON.stringify(body) : undefined,
                 headers: {
                     "Content-Type": "application/json",
-                    "authorization": this._ACCESS_TOKEN
+                    "authorization": this._AUTH_TOKEN ?? this._ACCESS_TOKEN
                 }
             });
 

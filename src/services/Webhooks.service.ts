@@ -20,7 +20,7 @@ export class WebhookService {
         }
     }
 
-    public static async sendLog(userUid: string, body: DeviceLogDto): Promise<void> {
-        return await FetchHelper.fetchJson(`${this._ROUTE}/device-logs/${userUid}`, "POST", body);
+    public static async sendLog(body: DeviceLogDto): Promise<void> {
+        return await FetchHelper.fetchJson(`${this._ROUTE}/device-logs`, "POST", body);
     }
 }

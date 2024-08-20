@@ -30,7 +30,7 @@ const listMock: BearDto[] = [
 ];
 
 export class BearService {
-    private static _ROUTE = "/bears"
+    private static _ROUTE = "/bears";
 
     public static async list(selectedFilter: string): Promise<BearDto[]> {
         return await FetchHelper.fetchJson(this._ROUTE + "/list", "POST", {
@@ -42,7 +42,7 @@ export class BearService {
         return await FetchHelper.fetchJson(this._ROUTE, "POST", body);
     }
 
-    public static async thumbs(userUid: string, bearUid: string, dir: "up" | "down"): Promise<RestResponseDto> {
-        return await FetchHelper.fetchJson(`${this._ROUTE}/${bearUid}/thumbs/${dir}`, "POST", { userUid: userUid });
+    public static async thumbs(bearUid: string, dir: "up" | "down"): Promise<RestResponseDto> {
+        return await FetchHelper.fetchJson(`${this._ROUTE}/${bearUid}/thumbs/${dir}`, "POST");
     }
 }
