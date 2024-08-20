@@ -14,7 +14,7 @@ export const HomeScreen: FC = (props) => {
     useEffect(() => {
         (async () => {
             try {
-                let deviceId = await DeviceInfo.getDeviceToken();
+                let deviceId = await DeviceInfo.getUniqueId(); // FIXME: BEWARE ANDROID
                 await userAuth.mutateAsync({ deviceId: deviceId, os: "ios" });
             } catch (e) {
                 if ((e as Error).message === "Device check is only available for physical devices") {
