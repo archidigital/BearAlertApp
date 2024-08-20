@@ -1,9 +1,11 @@
-import { FC, useRef, useState } from "react";
-import { Dimensions, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { FC, useEffect, useRef, useState } from "react";
+import { Dimensions, Image, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { CreateBearDto } from "../../business/DTO/bear/bear.dto";
 import MapView, { LatLng, Marker, Region } from "react-native-maps";
 import RNDateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import dayjs from "dayjs";
+import { usePermissions } from "../../hooks/usePermissions";
+import { MapHelper } from "../../helpers/map.helper";
 
 
 export type ModalProps = {
@@ -15,6 +17,7 @@ export type ModalProps = {
 };
 
 export const AddBearModal: FC<ModalProps> = (props) => {
+    const { currentLocation, getCurrentLocation } = usePermissions();
     const mapRef = useRef<MapView>(null);
     const [description, setDescription] = useState<string>("");
     const [date, setDate] = useState<Date>(new Date());
@@ -23,6 +26,31 @@ export const AddBearModal: FC<ModalProps> = (props) => {
         latitude: props.selectedRegion.latitude,
         longitude: props.selectedRegion.longitude
     });
+
+    useEffect(() => {
+        if (!currentLocation) return;
+        setMarkerCoordinate({
+            latitude: currentLocation.coords.latitude,
+            longitude: currentLocation.coords.longitude,
+        });
+
+        const desiredZoomLevel = 16;
+
+        const zoomedInRegion: Region = {
+            latitude: currentLocation.coords.latitude,
+            longitude: currentLocation.coords.longitude,
+            latitudeDelta: MapHelper.getLatLongDelta(
+                desiredZoomLevel,
+                currentLocation.coords.latitude
+            )[1],
+            longitudeDelta: MapHelper.getLatLongDelta(
+                desiredZoomLevel,
+                currentLocation.coords.latitude
+            )[0]
+        };
+
+        mapRef?.current?.animateToRegion(zoomedInRegion, 200);
+    }, [currentLocation]);
 
     const onChangeDate = (event: DateTimePickerEvent, date?: Date) => {
         const {
@@ -91,7 +119,7 @@ export const AddBearModal: FC<ModalProps> = (props) => {
                         <RNDateTimePicker style={{ marginLeft: -10, alignSelf: "flex-start" }} mode={"datetime"} value={date} onChange={(event, date) => onChangeDate(event, date)} minimumDate={dayjs().subtract(1, "day").toDate()} maximumDate={new Date()} />
                     </View>
 
-                    <View style={[styles.mapContainer, { width: "100%", marginTop: 10 }]}>
+                    <View style={[styles.mapContainer, { width: "100%", marginTop: 10, position: "relative" }]}>
                         <MapView
                             ref={mapRef}
                             initialRegion={props.selectedRegion}
@@ -109,6 +137,11 @@ export const AddBearModal: FC<ModalProps> = (props) => {
                                 centerOffset={{ x: 0.0, y: -21.5 }}
                             />
                         </MapView>
+                        <TouchableOpacity
+                            onPress={() => getCurrentLocation()}
+                            style={{ position: "absolute", bottom: 10, right: 10, padding: 5, backgroundColor: "#FFF", borderRadius: 7 }}>
+                            <Image tintColor="#007AFF" style={{ width: 30, height: 30 }} source={require("../../assets/icons/geolocation.png")}></Image>
+                        </TouchableOpacity>
                     </View>
                 </View>
             </ScrollView>
@@ -116,7 +149,6 @@ export const AddBearModal: FC<ModalProps> = (props) => {
                 <TouchableOpacity disabled={isSaveDisabled()} onPress={() => onSave()} style={{ width: Dimensions.get('window').width - 40, borderRadius: 7, backgroundColor: "#FF3333", paddingVertical: 10 }}>
                     <Text style={{ textAlign: "center", color: isSaveDisabled() ? "#cacaca" : "#ffffff", fontSize: 17, fontWeight: "normal" }}>Salveaza</Text>
                 </TouchableOpacity>
-
             </View>
         </Modal>
     );

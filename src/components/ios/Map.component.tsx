@@ -24,12 +24,8 @@ export const MapComponent: FC<{ userUid?: string }> = (props) => {
     const markerCallout = useRef<MapCallout>(null);
     const mapMaker = useRef<MapMarker>(null);
 
-    const [zoom, setZoom] = useState<number>(8);
     const [modalVisible, setModalVisible] = useState(false);
     const [allBears, setAllBears] = useState<BearDto[]>([]);
-
-    const MAX_ZOOM_LEVEL = 20;
-    const MIN_ZOOM_LEVEL = 5;
 
     const [selectedRegion, setSelectedRegion] = useState<Region>({
         latitude: 45.9432,
@@ -37,8 +33,6 @@ export const MapComponent: FC<{ userUid?: string }> = (props) => {
         latitudeDelta: 6,
         longitudeDelta: 6,
     });
-
-
 
     const FilterOptions = [
         {
@@ -63,26 +57,10 @@ export const MapComponent: FC<{ userUid?: string }> = (props) => {
         },
     ];
 
-
     useEffect(() => {
         if (!bears) return;
         setAllBears(bears);
     }, [bears]);
-
-    const getLatLongDelta = (zoom: number, latitude: number): number[] => {
-        const LONGITUDE_DELTA = Math.exp(Math.log(360) - zoom * Math.LN2);
-        const ONE_LATITUDE_DEGREE_IN_METERS = 111.32 * 1000;
-        const accurateRegion =
-            LONGITUDE_DELTA *
-            (ONE_LATITUDE_DEGREE_IN_METERS * Math.cos(latitude * (Math.PI / 180)));
-        const LATITUDE_DELTA = accurateRegion / ONE_LATITUDE_DEGREE_IN_METERS;
-
-        return [LONGITUDE_DELTA, LATITUDE_DELTA];
-    };
-
-    const calcCurrentZoomLevel = (longitudeDelta: number) => Math.round(
-        Math.log(360 / longitudeDelta) / Math.LN2
-    );
 
     const onThumbs = async (bearUid: string, dir: "up" | "down") => {
         if (!props.userUid) return;
@@ -94,40 +72,11 @@ export const MapComponent: FC<{ userUid?: string }> = (props) => {
         }
     };
 
-    const handleZoom = (isZoomIn = false) => {
-        let currentZoomLevel = calcCurrentZoomLevel(selectedRegion.longitudeDelta);
-        // if zoomlevel set to max value and user click on minus icon, first decrement the level before checking threshold value
-        if (!isZoomIn && currentZoomLevel === MAX_ZOOM_LEVEL) {
-            currentZoomLevel -= 1;
-        }
-        // if zoomlevel set to min value and user click on plus icon, first increment the level before checking threshold value
-        else if (isZoomIn && currentZoomLevel === MIN_ZOOM_LEVEL) {
-            currentZoomLevel += 1;
-        }
-        if (
-            currentZoomLevel >= MAX_ZOOM_LEVEL ||
-            currentZoomLevel <= MIN_ZOOM_LEVEL
-        ) {
-            return;
-        }
-
-        currentZoomLevel = isZoomIn ? currentZoomLevel + 1 : currentZoomLevel - 1;
-        const zoomedInRegion = {
-            ...selectedRegion,
-            latitudeDelta: getLatLongDelta(
-                currentZoomLevel,
-                selectedRegion.latitude
-            )[1],
-            longitudeDelta: getLatLongDelta(
-                currentZoomLevel,
-                selectedRegion.latitude
-            )[0]
-        };
-
-        setSelectedRegion(zoomedInRegion);
-        setZoom(currentZoomLevel);
-        mapRef?.current?.animateToRegion(zoomedInRegion, 100);
-    };
+    // const handleZoom = (isZoomIn: boolean) => {
+    //     const zoomedInRegion = MapHelper.handleZoom(selectedRegion, isZoomIn);
+    //     setSelectedRegion(zoomedInRegion);
+    //     mapRef?.current?.animateToRegion(zoomedInRegion, 100);
+    // };
 
     const renderMarkerView = (bear: BearDto): JSX.Element => {
         return <View style={{ padding: 10, maxWidth: Dimensions.get("window").width - 40 }}>
@@ -199,10 +148,10 @@ export const MapComponent: FC<{ userUid?: string }> = (props) => {
                         </Callout>
                     </Marker>)}
                 </MapView>
-                {/* <View style={{ flexDirection: "row", margin: 10 }}>
-                    <TouchableOpacity onPress={() => handleZoom(true)} style={{ backgroundColor: "#f3f6f9", width: 30, height: 30, justifyContent: "center", alignItems: "center", marginRight: 10 }}><Text style={{ color: "gray", fontSize: 20 }}>+</Text></TouchableOpacity>
-                    <TouchableOpacity onPress={() => handleZoom()} style={{ backgroundColor: "#f3f6f9", width: 30, height: 30, justifyContent: "center", alignItems: "center" }}><Text style={{ color: "gray", fontSize: 20 }}>-</Text></TouchableOpacity>
-                </View> */}
+                <View style={{ flexDirection: "row", margin: 10 }}>
+                    {/* <TouchableOpacity onPress={() => handleZoom(true)} style={{ backgroundColor: "#f3f6f9", width: 30, height: 30, justifyContent: "center", alignItems: "center", marginRight: 10 }}><Text style={{ color: "gray", fontSize: 20 }}>+</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={() => handleZoom(false)} style={{ backgroundColor: "#f3f6f9", width: 30, height: 30, justifyContent: "center", alignItems: "center" }}><Text style={{ color: "gray", fontSize: 20 }}>-</Text></TouchableOpacity> */}
+                </View>
             </View>
 
             <View style={{ position: "absolute", top: 60, right: 20, backgroundColor: "#FFF", borderRadius: 7 }}>

@@ -16,6 +16,7 @@ export const usePermissions = () => {
 
     const [watchID, setWatchID] = useState<number | undefined>(undefined);
     const [devicePosition, setDevicePosition] = useState<GeolocationResponse>();
+    const [currentLocation, setCurrentLocation] = useState<GeolocationResponse>();
 
     // set enabled/disabled
     useEffect(() => {
@@ -126,5 +127,18 @@ export const usePermissions = () => {
         Geolocation.clearWatch(watchID);
     };
 
-    return { locationEnabled, notificationsEnabled, deviceToken, requestLocationPermission, requestNotificationPermission, watchDeviceLocation, clearDeviceLocationWatch, devicePosition }
+    const getCurrentLocation = () => {
+        Geolocation.getCurrentPosition((position) => {
+            setCurrentLocation(position);
+        }, (error) => {
+            Alert.alert(JSON.stringify(error));
+            console.log(error);
+        }, {
+            timeout: 10000, // (Default 10 minutes, milliseconds)
+            enableHighAccuracy: true,
+            maximumAge: 5000,
+        });
+    };
+
+    return { locationEnabled, notificationsEnabled, deviceToken, requestLocationPermission, requestNotificationPermission, watchDeviceLocation, clearDeviceLocationWatch, devicePosition, currentLocation, getCurrentLocation }
 };
