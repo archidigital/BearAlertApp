@@ -140,13 +140,11 @@ export const AddBearModal: FC<ModalProps> = (props) => {
                             <Image tintColor="#007AFF" style={{ width: 30, height: 30 }} source={require("../../assets/icons/geolocation.png")}></Image>
                         </TouchableOpacity>
                     </View>
+                    <TouchableOpacity disabled={isSaveDisabled()} onPress={() => onSave()} style={{ width: Dimensions.get('window').width - 40, borderRadius: 7, backgroundColor: "#FF3333", paddingVertical: 10, marginTop: 20 }}>
+                        <Text style={{ textAlign: "center", color: isSaveDisabled() ? "#cacaca" : "#ffffff", fontSize: 17, fontWeight: "normal" }}>Salveaza</Text>
+                    </TouchableOpacity>
                 </View>
             </ScrollView>
-            <View style={{ position: "absolute", bottom: 50, width: "100%", alignItems: "center" }}>
-                <TouchableOpacity disabled={isSaveDisabled()} onPress={() => onSave()} style={{ width: Dimensions.get('window').width - 40, borderRadius: 7, backgroundColor: "#FF3333", paddingVertical: 10 }}>
-                    <Text style={{ textAlign: "center", color: isSaveDisabled() ? "#cacaca" : "#ffffff", fontSize: 17, fontWeight: "normal" }}>Salveaza</Text>
-                </TouchableOpacity>
-            </View>
         </Modal>
     );
 };
@@ -154,10 +152,11 @@ export const AddBearModal: FC<ModalProps> = (props) => {
 
 const styles = StyleSheet.create({
     centeredView: {
-        flex: 1,
+        minHeight: "100%",
         justifyContent: 'flex-end',
         alignItems: 'center',
         backgroundColor: "#F2F2F2",
+        position: "relative"
     },
     modalView: {
         padding: 20,
@@ -174,7 +173,7 @@ const styles = StyleSheet.create({
     },
 
     mapContainer: {
-        height: 400,
+        height: 300,
         width: 400,
         justifyContent: 'flex-end',
         alignItems: 'flex-end',
