@@ -118,7 +118,6 @@ export const MapComponent: FC = () => {
         </TouchableOpacity>
     );
 
-
     return (
         <View style={{ flexDirection: "column" }}>
             <View style={[styles.mapContainer, { height: "100%" }]}>
@@ -143,6 +142,9 @@ export const MapComponent: FC = () => {
                         coordinate={{ latitude: m.location.lat, longitude: m.location.lng }}
                         image={{ uri: "bear-pin" }}
                         centerOffset={{ x: 0.0, y: -21.5 }}
+                        tracksViewChanges={false}
+                        tracksInfoWindowChanges={false}
+                        pointerEvents="none" // onPress not triggering anymore
                     >
                         <Callout>
                             {renderMarkerView(m, i)}

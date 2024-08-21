@@ -8,6 +8,7 @@ import { SettingsScreen } from './src/screens/Settings.screen';
 import SplashScreen from 'react-native-splash-screen';
 import { usePermissions } from './src/hooks/usePermissions';
 import { WebhookService } from './src/services/Webhooks.service';
+import { FetchHelper } from './src/helpers/fetch.helper';
 const queryClient = new QueryClient()
 
 const Tab = createBottomTabNavigator();
@@ -30,10 +31,11 @@ function App(): React.JSX.Element {
   // send device location
   useEffect(() => {
     if (!devicePosition) return;
+    if (!FetchHelper.hasAuthToken) return;
     (async () => {
       await WebhookService.sendLog(WebhookService.toDomain(devicePosition));
     })();
-  }, [devicePosition]);
+  }, [devicePosition, FetchHelper.hasAuthToken]);
 
 
   useEffect(() => {

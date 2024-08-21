@@ -23,16 +23,11 @@ export const AddBearModal: FC<ModalProps> = (props) => {
 
     const [markerCoordinate, setMarkerCoordinate] = useState<LatLng>({
         latitude: props.selectedRegion.latitude,
-        longitude: props.selectedRegion.longitude
+        longitude: props.selectedRegion.longitude,
     });
 
     useEffect(() => {
         if (!currentLocation) return;
-        setMarkerCoordinate({
-            latitude: currentLocation.coords.latitude,
-            longitude: currentLocation.coords.longitude,
-        });
-
         const desiredZoomLevel = 16;
 
         const zoomedInRegion: Region = {
@@ -62,7 +57,9 @@ export const AddBearModal: FC<ModalProps> = (props) => {
     };
 
 
-    const onSave = async () => {
+    const onSave = async (): Promise<void> => {
+        if (!markerCoordinate) return;
+
         const newBear: CreateBearDto = {
             description: description,
             location: {
@@ -124,16 +121,26 @@ export const AddBearModal: FC<ModalProps> = (props) => {
                             mapType="terrain"
                             showsPointsOfInterest={true}
                             showsBuildings={false}
-                            onLongPress={(e) => setMarkerCoordinate(e.nativeEvent.coordinate)}
+                            onRegionChangeComplete={(region) => {
+                                setMarkerCoordinate({
+                                    latitude: region.latitude,
+                                    longitude: region.longitude
+                                })
+                            }}
                         >
-                            <Marker
-                                coordinate={markerCoordinate}
-                                onDragEnd={(e) => { setMarkerCoordinate(e.nativeEvent.coordinate) }}
-                                draggable={true}
-                                image={{ uri: 'bear-pin' }}
-                                centerOffset={{ x: 0.0, y: -21.5 }}
-                            />
                         </MapView>
+                        <View style={{
+                            left: '50%',
+                            marginLeft: -31 / 2,
+                            marginTop: -43,
+                            position: 'absolute',
+                            top: '50%'
+                        }}>
+                            <Image style={{
+                                width: 31,
+                                height: 43,
+                            }} source={require("../../assets/icons/bear-pin-small-v2.png")} />
+                        </View>
                         <TouchableOpacity
                             onPress={() => getCurrentLocation()}
                             style={{ position: "absolute", bottom: 10, right: 10, padding: 5, backgroundColor: "#FFF", borderRadius: 7 }}>

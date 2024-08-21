@@ -33,7 +33,9 @@ export class FetchHelper {
                 case 400: {
                     return await res.json();
                 }
-                default: throw new Error("Unknown error - status:" + res.status)
+                default: {
+                    throw new Error("Unknown error - status:" + res.status)
+                }
             }
         } catch (e) {
             console.log((e as Error).message);
