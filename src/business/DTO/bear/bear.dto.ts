@@ -10,6 +10,15 @@ export type BearDto = {
         lng: number;
     },
     spottedAt: string; // JSON date
+    addedBy: {
+        name: string,
+        reputation: string
+    },
+    hasSource: boolean;
+    source?: {
+        from: string | null;
+        photoUrl: string | null;
+    }
 };
 
 export type CreateBearDto = {

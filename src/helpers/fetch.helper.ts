@@ -41,4 +41,24 @@ export class FetchHelper {
             console.log((e as Error).message);
         }
     }
+
+    public static async fetchFormData(route: string, data: FormData): Promise<any> {
+        if (!this.hasAuthToken) return;
+        const url = this._URL + route;
+
+        try {
+            const res = await fetch(url, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "multipart/form-data",
+                    "authorization": this._AUTH_TOKEN!
+                },
+                body: data
+            });
+
+            return res.json();
+        } catch (e) {
+            console.log((e as Error).message);
+        }
+    }
 }

@@ -38,6 +38,8 @@
 	<string>Locatia este necesara ca sa primesti alerte.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Locatia este necesara ca sa primesti alerte.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Sunt necesare permisiuni catre galeria foto.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

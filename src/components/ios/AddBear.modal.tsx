@@ -4,6 +4,8 @@ import { CreateBearDto } from "../../business/DTO/bear/bear.dto";
 import MapView, { LatLng, Marker, Region } from "react-native-maps";
 import RNDateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import dayjs from "dayjs";
+import { Asset, launchImageLibrary } from "react-native-image-picker";
+
 import { usePermissions } from "../../hooks/usePermissions";
 import { MapHelper } from "../../helpers/map.helper";
 
@@ -11,7 +13,7 @@ import { MapHelper } from "../../helpers/map.helper";
 export type ModalProps = {
     visible: boolean;
     onClose(): void;
-    onSave(newBear: CreateBearDto): Promise<void>;
+    onSave(newBear: CreateBearDto, bearImageSource?: Asset): Promise<void>;
     selectedRegion: Region;
 };
 
@@ -25,6 +27,8 @@ export const AddBearModal: FC<ModalProps> = (props) => {
         latitude: props.selectedRegion.latitude,
         longitude: props.selectedRegion.longitude,
     });
+
+    const [bearImageSource, setBearImageSource] = useState<Asset | undefined>(undefined);
 
     useEffect(() => {
         if (!currentLocation) return;
@@ -69,7 +73,8 @@ export const AddBearModal: FC<ModalProps> = (props) => {
             dateTime: date.getTime(),
         };
 
-        await props.onSave(newBear);
+        await props.onSave(newBear, bearImageSource);
+
         props.onClose();
     };
 
@@ -102,7 +107,7 @@ export const AddBearModal: FC<ModalProps> = (props) => {
                     <View style={{ marginTop: 20 }}>
                         <TextInput
                             onChangeText={(text) => setDescription(text)}
-                            style={{ padding: 20, backgroundColor: "#FFF", borderRadius: 10 }}
+                            style={{ padding: 20, backgroundColor: "#FFF", borderRadius: 10, fontSize: 18 }}
                             placeholder="Urs vazut pe Transfagarasan, zona Vidraru"
                             maxLength={5000}
                             autoCorrect={false}
@@ -147,6 +152,25 @@ export const AddBearModal: FC<ModalProps> = (props) => {
                             <Image tintColor="#007AFF" style={{ width: 30, height: 30 }} source={require("../../assets/icons/geolocation.png")}></Image>
                         </TouchableOpacity>
                     </View>
+
+                    <TouchableOpacity onPress={async () => {
+                        const response = await launchImageLibrary({
+                            presentationStyle: "formSheet",
+                            mediaType: "photo",
+                            selectionLimit: 1,
+                        });
+                        if (response.assets?.length) {
+                            for (const asset of response.assets) {
+                                // save locally
+                                setBearImageSource(asset);
+                            }
+                        }
+
+                    }} style={{ width: Dimensions.get('window').width - 40, borderRadius: 7, backgroundColor: "#FFF", paddingVertical: 10, marginTop: 20 }}>
+                        <Text style={{ textAlign: "center", color: "#007AFF", fontSize: 17, fontWeight: "normal" }}>(optional) Adauga sursa</Text>
+                        <Text style={{ textAlign: "center", color: "#777777", fontSize: 14, fontWeight: "normal",marginTop: 5 }}>{bearImageSource?.fileName}</Text>
+                    </TouchableOpacity>
+
                     <TouchableOpacity disabled={isSaveDisabled()} onPress={() => onSave()} style={{ width: Dimensions.get('window').width - 40, borderRadius: 7, backgroundColor: "#FF3333", paddingVertical: 10, marginTop: 20 }}>
                         <Text style={{ textAlign: "center", color: isSaveDisabled() ? "#cacaca" : "#ffffff", fontSize: 17, fontWeight: "normal" }}>Salveaza</Text>
                     </TouchableOpacity>

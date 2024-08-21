@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FC, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View, Alert, Dimensions, Image, FlatList } from "react-native";
-import MapView, { Callout, MapCallout, MapMarker, Marker, Region } from "react-native-maps";
+import { Callout, MapMarker, Marker, Region } from "react-native-maps";
+import MapView from "react-native-map-clustering";
 import { BearService } from "../../services/Bear.service";
 import { AddBearModal } from "./AddBear.modal";
 import { BearDto, CreateBearDto } from "../../business/DTO/bear/bear.dto";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import { FetchHelper } from "../../helpers/fetch.helper";
+import { Asset } from "react-native-image-picker";
 
 dayjs.extend(utc)
 
@@ -20,6 +22,7 @@ export const MapComponent: FC = () => {
     const userThumbs = useMutation({ mutationFn: (body: { bearUid: string, dir: "up" | "down" }) => BearService.thumbs(body.bearUid, body.dir) });
     const { data: bears } = useQuery({ queryKey: ["bears-list", selectedFilter], queryFn: () => BearService.list(selectedFilter), enabled: FetchHelper.hasAuthToken })
     const createBear = useMutation({ mutationFn: (bear: CreateBearDto) => BearService.create(bear) });
+    const storeBearImage = useMutation({ mutationFn: (body: { bearUid: string; image: Asset }) => BearService.storeImage(body) });
     const mapRef = useRef<MapView>(null);
     const mapMakers = useRef<MapMarker[]>([]);
 
@@ -32,6 +35,8 @@ export const MapComponent: FC = () => {
         latitudeDelta: 6,
         longitudeDelta: 6,
     });
+
+    const [showAddedBy, setShowAddedBy] = useState<boolean>(false);
 
     const FilterOptions = [
         {
@@ -77,14 +82,33 @@ export const MapComponent: FC = () => {
     // };
 
     const renderMarkerView = (bear: BearDto, i: number): JSX.Element => {
-        return <View style={{ padding: 10, width: 300 }}>
+        return <View style={{ padding: 20, width: 300, backgroundColor: "#FFF", borderRadius: 7 }}>
             <TouchableOpacity onPress={() => {
                 mapMakers.current[i].hideCallout();
-            }} style={{ position: "absolute", right: 0, top: 0 }}>
+            }} style={{ position: "absolute", right: 10, top: 10 }}>
                 <Image style={{ width: 30, height: 30 }} source={require("../../assets/icons/close.png")}></Image>
             </TouchableOpacity>
             <Text style={{ fontWeight: "bold", marginBottom: 10, marginRight: 20 }}>{bear.description}</Text>
-            <Text style={{ marginBottom: 10 }}>{"Vazut la: " + dayjs(bear.spottedAt).utc().local().format("DD/MM/YYYY HH:mm")}</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 10 }}>
+                <Text>{"Vazut la: " + dayjs(bear.spottedAt).utc().local().format("DD/MM/YYYY HH:mm")}</Text>
+                <TouchableOpacity
+                    onPress={() => setShowAddedBy(prev => !prev)}
+                    style={{ marginLeft: 20, width: 20, height: 20, alignItems: "center", justifyContent: "center", borderWidth: 1, borderRadius: 10, borderColor: "#777777" }}>
+                    <Text style={{ color: "#777777" }}>i</Text>
+                </TouchableOpacity>
+            </View>
+            {showAddedBy && (
+                <Text style={{ marginBottom: 10, color: "#777777" }}>Adaugat de: {bear.addedBy.name} (reputatie {bear.addedBy.reputation})</Text>
+            )}
+            {bear.hasSource && (
+                <View style={{ marginBottom: 10 }}>
+                    {bear.source?.photoUrl != null && (
+                        <View style={{ width: '100%', minHeight: 200 }}>
+                            <Image style={{ flex: 1, width: undefined, height: undefined, resizeMode: 'contain' }} source={{ uri: bear.source.photoUrl }}></Image>
+                        </View>
+                    )}
+                </View>
+            )}
             <View style={{ flexDirection: "row", justifyContent: "space-evenly", width: "100%" }}>
                 <TouchableOpacity style={{ flexDirection: "row", alignItems: "center" }} onPress={async () => await onThumbs(bear.uid, "down")}>
                     <Image style={{ width: 30, height: 30 }} source={require("../../assets/icons/thumbs-down.png")}></Image>
@@ -132,6 +156,7 @@ export const MapComponent: FC = () => {
                     onPress={() => {
                         setIsFilterOpen(false);
                     }}
+                    clusterColor="#a1785c"
                 >
                     {allBears.map((m, i) => <Marker
                         ref={el => {
@@ -146,7 +171,7 @@ export const MapComponent: FC = () => {
                         tracksInfoWindowChanges={false}
                         pointerEvents="none" // onPress not triggering anymore
                     >
-                        <Callout>
+                        <Callout tooltip>
                             {renderMarkerView(m, i)}
                         </Callout>
                     </Marker>)}
@@ -157,7 +182,7 @@ export const MapComponent: FC = () => {
                 </View>
             </View>
 
-            <View style={{ position: "absolute", top: 60, right: 20, backgroundColor: "#FFF", borderRadius: 7 }}>
+            <View style={{ position: "absolute", top: 60, right: 20, backgroundColor: "#FFF", borderRadius: 7, borderWidth: 1, borderColor: "#F1F1F1" }}>
                 <TouchableOpacity onPress={() => {
                     setIsFilterOpen(prev => !prev);
                 }} style={{ paddingLeft: 15, paddingHorizontal: 10, flexDirection: "row", alignItems: "center", justifyContent: "flex-end" }}>
@@ -171,9 +196,15 @@ export const MapComponent: FC = () => {
                 />}
             </View>
 
-            <AddBearModal visible={modalVisible} onSave={async (newBear) => {
+            <AddBearModal visible={modalVisible} onSave={async (newBear, image) => {
                 try {
                     const res = await createBear.mutateAsync(newBear);
+                    if (image != null) {
+                        await storeBearImage.mutateAsync({
+                            bearUid: res.uid,
+                            image: image
+                        })
+                    }
                     setAllBears(prev => [...prev, res]);
                 } catch (e) {
                     Alert.alert("A aparut o problema", (e as Error).message);
