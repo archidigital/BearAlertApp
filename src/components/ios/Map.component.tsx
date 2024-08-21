@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FC, useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View, Alert, Dimensions, Image, FlatList } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View, Alert, Dimensions, Image, FlatList, ActivityIndicator } from "react-native";
 import { Callout, MapMarker, Marker, Region } from "react-native-maps";
 import MapView from "react-native-map-clustering";
 import { BearService } from "../../services/Bear.service";
@@ -19,8 +19,16 @@ export const MapComponent: FC = () => {
     const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
     const [selectedFilter, setSelectedFilter] = useState<string>("Ultima saptamana");
 
+    const [showBearImage, setShowBearImage] = useState<string | undefined>(undefined);
+
     const userThumbs = useMutation({ mutationFn: (body: { bearUid: string, dir: "up" | "down" }) => BearService.thumbs(body.bearUid, body.dir) });
     const { data: bears } = useQuery({ queryKey: ["bears-list", selectedFilter], queryFn: () => BearService.list(selectedFilter), enabled: FetchHelper.hasAuthToken })
+    const { data: bearSourceImage, isFetching } = useQuery({
+        queryKey: ["bear-image", showBearImage], queryFn: () => {
+            if (!showBearImage) return;
+            return BearService.getImage(showBearImage);
+        }, enabled: FetchHelper.hasAuthToken && !!showBearImage
+    })
     const createBear = useMutation({ mutationFn: (bear: CreateBearDto) => BearService.create(bear) });
     const storeBearImage = useMutation({ mutationFn: (body: { bearUid: string; image: Asset }) => BearService.storeImage(body) });
     const mapRef = useRef<MapView>(null);
@@ -100,11 +108,12 @@ export const MapComponent: FC = () => {
             {showAddedBy && (
                 <Text style={{ marginBottom: 10, color: "#777777" }}>Adaugat de: {bear.addedBy.name} (reputatie {bear.addedBy.reputation})</Text>
             )}
+            {isFetching && <ActivityIndicator animating={true} color={"#000000"} />}
             {bear.hasSource && (
                 <View style={{ marginBottom: 10 }}>
-                    {bear.source?.photoUrl != null && (
+                    {bearSourceImage != null && (
                         <View style={{ width: '100%', minHeight: 200 }}>
-                            <Image style={{ flex: 1, width: undefined, height: undefined, resizeMode: 'contain' }} source={{ uri: bear.source.photoUrl }}></Image>
+                            <Image style={{ flex: 1, width: undefined, height: undefined, resizeMode: 'contain' }} source={{ uri: bearSourceImage }}></Image>
                         </View>
                     )}
                 </View>
@@ -169,7 +178,13 @@ export const MapComponent: FC = () => {
                         centerOffset={{ x: 0.0, y: -21.5 }}
                         tracksViewChanges={false}
                         tracksInfoWindowChanges={false}
-                        pointerEvents="none" // onPress not triggering anymore
+                        // pointerEvents="none" // onPress not triggering anymore
+                        onPress={() => {
+                            mapMakers.current[i].showCallout();
+                            if (m.hasSource) {
+                                setShowBearImage(m.uid);
+                            }
+                        }}
                     >
                         <Callout tooltip>
                             {renderMarkerView(m, i)}

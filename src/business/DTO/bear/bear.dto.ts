@@ -15,10 +15,6 @@ export type BearDto = {
         reputation: string
     },
     hasSource: boolean;
-    source?: {
-        from: string | null;
-        photoUrl: string | null;
-    }
 };
 
 export type CreateBearDto = {
@@ -28,4 +24,5 @@ export type CreateBearDto = {
         lng: number;
     },
     dateTime: number;
+    hasSource: boolean;
 };

@@ -66,4 +66,8 @@ export class BearService {
 
         return await FetchHelper.fetchFormData(`${this._ROUTE}/${body.bearUid}/store-image`, form);
     }
+
+    public static async getImage(bearUid: string): Promise<string | null> {
+        return await FetchHelper.fetchJson(`${this._ROUTE}/${bearUid}/image`, "GET");
+    }
 }

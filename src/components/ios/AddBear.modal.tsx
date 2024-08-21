@@ -1,7 +1,7 @@
 import { FC, useEffect, useRef, useState } from "react";
 import { Dimensions, Image, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { CreateBearDto } from "../../business/DTO/bear/bear.dto";
-import MapView, { LatLng, Marker, Region } from "react-native-maps";
+import MapView, { LatLng, Region } from "react-native-maps";
 import RNDateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import dayjs from "dayjs";
 import { Asset, launchImageLibrary } from "react-native-image-picker";
@@ -71,6 +71,7 @@ export const AddBearModal: FC<ModalProps> = (props) => {
                 lng: markerCoordinate.longitude
             },
             dateTime: date.getTime(),
+            hasSource: bearImageSource != null
         };
 
         await props.onSave(newBear, bearImageSource);
@@ -89,6 +90,9 @@ export const AddBearModal: FC<ModalProps> = (props) => {
             presentationStyle="formSheet"
             visible={props.visible}
             collapsable
+            onDismiss={() => {
+                setBearImageSource(undefined);
+            }}
             onRequestClose={() => {
                 props.onClose();
             }}>
@@ -158,6 +162,7 @@ export const AddBearModal: FC<ModalProps> = (props) => {
                             presentationStyle: "formSheet",
                             mediaType: "photo",
                             selectionLimit: 1,
+                            quality: 0.5
                         });
                         if (response.assets?.length) {
                             for (const asset of response.assets) {
@@ -168,7 +173,7 @@ export const AddBearModal: FC<ModalProps> = (props) => {
 
                     }} style={{ width: Dimensions.get('window').width - 40, borderRadius: 7, backgroundColor: "#FFF", paddingVertical: 10, marginTop: 20 }}>
                         <Text style={{ textAlign: "center", color: "#007AFF", fontSize: 17, fontWeight: "normal" }}>(optional) Adauga sursa</Text>
-                        <Text style={{ textAlign: "center", color: "#777777", fontSize: 14, fontWeight: "normal",marginTop: 5 }}>{bearImageSource?.fileName}</Text>
+                        {bearImageSource != null && <Text style={{ textAlign: "center", color: "#777777", fontSize: 14, fontWeight: "normal", marginTop: 5 }}>{bearImageSource?.fileName}</Text>}
                     </TouchableOpacity>
 
                     <TouchableOpacity disabled={isSaveDisabled()} onPress={() => onSave()} style={{ width: Dimensions.get('window').width - 40, borderRadius: 7, backgroundColor: "#FF3333", paddingVertical: 10, marginTop: 20 }}>
